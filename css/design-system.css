@@ -141,14 +141,20 @@ p { margin: 0 0 0.85rem; color: var(--text-secondary); }
 }
 .brand:hover { color: var(--text-primary); }
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, var(--sos-coral), #ff7a59);
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: transparent;
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 18px rgba(255, 87, 71, 0.3);
-  color: #fff;
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 .brand-tag {
   font-size: 0.68rem;
