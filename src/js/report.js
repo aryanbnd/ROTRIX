@@ -127,21 +127,6 @@ async function submitReport(e) {
   const btn = document.getElementById("btn-submit-report");
   setButtonLoading(btn, true, "Submitting…");
   try {
-    // Generate tracking ID safely via DB RPC
-    const { data: trackingId, error: tidErr } = await sb.rpc("generate_tracking_id");
-    if (tidErr || !trackingId) throw tidErr || new Error("Could not generate tracking ID.");
-
-    // Optional photo upload
-    const mediaUrls = [];
-    const fileInput = document.getElementById("rep-photo");
-    if (fileInput?.files?.length) {
-      const file = fileInput.files[0];
-      const ext = (file.name.split(".").pop() || "jpg").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
-      const path = `${state.acct.user.id}/${trackingId}-${Date.now()}.${ext}`;
-      const { error: upErr } = await sb.storage.from("incident-media").upload(path, file, { upsert: true });
-      if (!upErr) mediaUrls.push(path);
-    }
-
     const title = document.getElementById("rep-title").value.trim();
     const category = document.getElementById("rep-category").value;
     const severity = document.getElementById("rep-severity").value;
@@ -153,58 +138,31 @@ async function submitReport(e) {
     const peopleRaw = document.getElementById("rep-people").value;
     const peopleAffected = peopleRaw ? Number.parseInt(peopleRaw, 10) : null;
     const contactPhone = document.getElementById("rep-phone").value.trim() || null;
-    const isPrivate = document.getElementById("rep-private").checked;
-
-    const { data: inserted, error: insErr } = await sb
-      .from("incidents")
-      .insert({
-        tracking_id: trackingId,
-        reporter_id: state.acct.user.id,
-        category,
-        severity,
-        status: "submitted",
-        source: "manual",
-        is_sos: false,
-        title,
-        description,
-        latitude: hasCoords ? latVal : null,
-        longitude: hasCoords ? lngVal : null,
-        gps_accuracy_meters: state.location?.source === "gps" ? state.location.accuracy_meters : null,
-        location_captured_at: hasCoords ? state.location?.captured_at || new Date().toISOString() : null,
-        location_updated_at: hasCoords ? new Date().toISOString() : null,
-        approximate_location: approxLocation,
-        address_details: addressDetails,
-        people_affected: Number.isFinite(peopleAffected) ? peopleAffected : null,
-        contact_phone: contactPhone,
-        is_private: isPrivate,
-        media_urls: mediaUrls,
-        ai_triage_summary: state.aiSummary,
-      })
-      .select("id, tracking_id")
-      .single();
-
-    if (insErr) throw insErr;
-
-    // Add initial timeline update
-    await sb.from("incident_updates").insert({
-      incident_id: inserted.id,
-      author_id: state.acct.user.id,
-      status_to: "submitted",
-      message: "Emergency report submitted via RESCUE MAP. Not emergency-service dispatch.",
-      is_public_to_reporter: true,
-    });
-
-    // Notify eligible approved volunteers (non-blocking)
-    if (!isPrivate) {
-      try {
-        await callEdgeFunction("notify-eligible-volunteers", { incident_id: inserted.id });
-      } catch (notifyErr) {
-        console.warn("Volunteer notify skipped:", notifyErr.message);
-      }
+    if (!hasCoords) {
+      throw new Error("Please capture GPS or enter valid location coordinates.");
     }
 
-    showToast("Report submitted", `Tracking ID: ${inserted.tracking_id}`, "success", 8000);
-    window.location.href = `./track.html?id=${encodeURIComponent(inserted.tracking_id)}`;
+    const { data: submitted, error: submitError } = await sb.rpc(
+      "submit_citizen_incident",
+      {
+        p_title: title,
+        p_category: category,
+        p_severity: severity,
+        p_description: description,
+        p_latitude: latVal,
+        p_longitude: lngVal,
+        p_address: addressDetails || approxLocation,
+        p_contact_phone: contactPhone,
+      }
+    );
+
+    if (submitError) throw submitError;
+    const result = Array.isArray(submitted) ? submitted[0] : submitted;
+    const trackingId = result?.tracking_id;
+    if (!trackingId) throw new Error("Report was submitted but no tracking ID was returned.");
+
+    showToast("Report submitted", `Tracking ID: ${trackingId}`, "success", 8000);
+    window.location.href = `./track.html?id=${encodeURIComponent(trackingId)}`;
   } catch (err) {
     showToast("Submission failed", err.message, "error");
   } finally {
