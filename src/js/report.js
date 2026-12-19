@@ -280,4 +280,3 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Attempt automatic GPS capture on page load
   captureReportGps();
 });
-// AI used: GitHub Copilot

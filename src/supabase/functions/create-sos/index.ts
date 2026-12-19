@@ -121,4 +121,3 @@ Deno.serve(async (req: Request) => {
     return errorResponse("Unexpected server error while creating SOS.", 500, "INTERNAL_ERROR");
   }
 });
-// AI used: GitHub Copilot

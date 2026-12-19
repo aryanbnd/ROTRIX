@@ -55,4 +55,3 @@ BEGIN
   END IF;
 END;
 $$;
--- AI used: GitHub Copilot

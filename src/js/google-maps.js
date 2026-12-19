@@ -346,4 +346,3 @@ export async function reverseGeocode(lat, lng) {
     });
   });
 }
-// AI used: GitHub Copilot

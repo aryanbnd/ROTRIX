@@ -78,4 +78,3 @@ Our vision is to use artificial intelligence and modern technology to improve em
 **Important Disclaimer:** RESCUE MAP is an emergency coordination prototype, not an official emergency dispatch service. Submitting an SOS does not guarantee that an ambulance, police officer or volunteer has been dispatched. In life-threatening situations, contact official emergency services directly.
 
 **RESCUE MAP – When Every Second Matters.**
-<!-- AI used: GitHub Copilot -->

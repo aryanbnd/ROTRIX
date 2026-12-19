@@ -156,4 +156,3 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
     if (pollTimer) window.clearInterval(pollTimer);
   };
 }
-// AI used: GitHub Copilot

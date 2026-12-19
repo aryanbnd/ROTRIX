@@ -156,4 +156,3 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
 
   return { lookup };
 }
-// AI used: GitHub Copilot

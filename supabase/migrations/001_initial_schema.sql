@@ -205,4 +205,3 @@ CREATE TABLE IF NOT EXISTS public.rate_limits (
   request_count INTEGER NOT NULL DEFAULT 1,
   PRIMARY KEY (key, window_start)
 );
--- AI used: GitHub Copilot

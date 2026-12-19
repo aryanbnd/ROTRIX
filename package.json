@@ -6,6 +6,5 @@
   "scripts": {
     "start": "python -m http.server 5500",
     "serve": "python -m http.server 5500"
-  },
-  "ai_used": "GitHub Copilot"
+  }
 }

@@ -803,4 +803,3 @@ document.addEventListener("DOMContentLoaded", async () => {
     incidents: state.incidents,
   });
 });
-// AI used: GitHub Copilot

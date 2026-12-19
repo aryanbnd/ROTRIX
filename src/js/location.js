@@ -167,4 +167,3 @@ export function startVolunteerLocationWatcher(onPosition, onError, minIntervalMs
     navigator.geolocation.clearWatch(watchId);
   };
 }
-// AI used: GitHub Copilot

@@ -290,4 +290,3 @@ export class VolunteerNotificationCenter {
     }
   }
 }
-// AI used: GitHub Copilot

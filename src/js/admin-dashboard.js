@@ -321,4 +321,3 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadAdminDashboard();
   void initAdminChat();
 });
-// AI used: GitHub Copilot

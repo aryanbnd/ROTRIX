@@ -49,4 +49,3 @@ export function requirePost(req: Request): Response | null {
   }
   return null;
 }
-// AI used: GitHub Copilot

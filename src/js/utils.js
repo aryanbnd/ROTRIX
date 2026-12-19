@@ -201,4 +201,3 @@ export function resolvePagePath(pageFile) {
   }
   return inPages ? `./${pageFile}` : `./pages/${pageFile}`;
 }
-// AI used: GitHub Copilot

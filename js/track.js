@@ -177,4 +177,3 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (sb && _channel) sb.removeChannel(_channel);
   });
 });
-// AI used: GitHub Copilot

@@ -197,4 +197,3 @@ export async function hydrateNavAuth() {
   `;
   document.getElementById("btn-nav-signout")?.addEventListener("click", () => signOutAndRedirect("index.html"));
 }
-// AI used: GitHub Copilot
