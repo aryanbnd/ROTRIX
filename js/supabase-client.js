@@ -84,7 +84,7 @@ export async function getAuthorizedAccount() {
     const legacyResult = await sb
       .from("volunteer_profiles")
       .select(
-        "user_id, skills, experience_summary, availability, latitude, longitude, service_area, verification_status, verified"
+        "user_id, skills, experience_summary, availability, availability_status, notification_enabled, latitude, longitude, service_area, verification_status, verified"
       )
       .eq("user_id", user.id)
       .maybeSingle();
@@ -97,7 +97,9 @@ export async function getAuthorizedAccount() {
         ...legacyResult.data,
         id: legacyResult.data.user_id,
         approval_status: status,
-        availability_status: legacyResult.data.availability ? "available" : "offline",
+        availability_status:
+          legacyResult.data.availability_status ||
+          (legacyResult.data.availability ? "available" : "offline"),
         location_sharing: false,
         current_lat: legacyResult.data.latitude,
         current_lng: legacyResult.data.longitude,

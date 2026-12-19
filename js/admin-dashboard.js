@@ -32,7 +32,7 @@ async function loadAdminDashboard() {
     const [volResult, profileResult, incidentResult, logResult] = await Promise.all([
       sb
         .from("volunteer_profiles")
-        .select("user_id, skills, experience_summary, availability, service_area, verification_status, verified, created_at")
+        .select("user_id, skills, experience_summary, availability, availability_status, notification_enabled, service_area, verification_status, verified, created_at")
         .order("created_at", { ascending: false }),
       sb
         .from("profiles")
@@ -82,6 +82,10 @@ async function loadAdminDashboard() {
       : v.verification_status === "suspended"
       ? "suspended"
       : "pending",
+    availability_status:
+      v.availability_status ||
+      (v.availability ? "available" : "offline"),
+    notification_enabled: v.notification_enabled !== false,
     organization: "—",
     skills_summary: (v.skills || []).join(", ") || v.experience_summary || "",
     service_area_label: v.service_area || "Pokhara",
@@ -129,7 +133,11 @@ async function loadAdminDashboard() {
                   </td>
                   <td>${escapeHtml(v.organization || "—")}<br><span class="text-sm text-muted">${escapeHtml(v.skills_summary || "")}</span></td>
                   <td>${escapeHtml(v.service_area_label || "Pokhara")}<br><span class="text-sm text-muted">${v.response_radius_km ? `${v.response_radius_km} km radius` : ""}</span></td>
-                  <td><span class="badge ${statusBadgeClass(v.approval_status)}">${escapeHtml(v.approval_status)}</span></td>
+                  <td>
+                    <span class="badge ${statusBadgeClass(v.approval_status)}">${escapeHtml(v.approval_status)}</span><br>
+                    <span class="badge ${v.availability_status === "available" ? "badge-ok" : v.availability_status === "busy" ? "badge-medium" : "badge-neutral"} mt-1">${escapeHtml(v.availability_status.toUpperCase())}</span><br>
+                    <span class="text-sm text-muted">Notifications: ${v.notification_enabled ? "ON" : "OFF"}</span>
+                  </td>
                   <td>
                     <div class="flex-wrap">
                       ${v.approval_status !== "approved" ? `<button type="button" class="btn btn-primary btn-sm" data-review-id="${escapeHtml(v.id)}" data-decision="approved">Approve</button>` : ""}

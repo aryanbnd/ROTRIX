@@ -489,10 +489,9 @@ async function updateAssignmentStatus(assignmentId, nextStatus, btn) {
 async function updateAvailability(newStatus) {
   const sb = getSupabase();
   if (!sb) return;
-  const { error } = await sb
-    .from("volunteer_profiles")
-    .update({ availability: newStatus === "available" })
-    .eq("user_id", state.acct.user.id);
+  const { error } = await sb.rpc("set_my_volunteer_availability", {
+    p_status: newStatus,
+  });
   if (error) {
     showToast("Failed to update availability", error.message, "error");
     return;
@@ -575,7 +574,6 @@ async function savePreferences(e) {
   const sb = getSupabase();
   if (!sb) return;
   const notifEnabled = document.getElementById("pref-notif-enabled").checked;
-  const radius = Number(document.getElementById("pref-radius-km").value) || null;
   const areaLabel = document.getElementById("pref-area-label").value.trim() || "Pokhara, Nepal";
   const cats = Array.from(document.querySelectorAll("input[name='pref-cat']:checked")).map((c) => c.value);
 
@@ -583,9 +581,8 @@ async function savePreferences(e) {
     .from("volunteer_profiles")
     .update({
       notification_enabled: notifEnabled,
-      response_radius_km: radius,
-      service_area_label: areaLabel,
-      service_categories: cats,
+      service_area: areaLabel,
+      skills: cats,
     })
     .eq("user_id", state.acct.user.id);
 
@@ -631,9 +628,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   // Populate preferences form
   document.getElementById("pref-notif-enabled").checked = vp?.notification_enabled !== false;
-  document.getElementById("pref-radius-km").value = vp?.response_radius_km ?? 15;
-  document.getElementById("pref-area-label").value = vp?.service_area_label ?? "Pokhara, Nepal";
-  const selectedCats = new Set(vp?.service_categories ?? []);
+  document.getElementById("pref-radius-km").value = 15;
+  document.getElementById("pref-area-label").value = vp?.service_area_label || vp?.service_area || "Pokhara, Nepal";
+  const selectedCats = new Set(vp?.service_categories || vp?.skills || []);
   document.querySelectorAll("input[name='pref-cat']").forEach((cb) => {
     cb.checked = selectedCats.size === 0 || selectedCats.has(cb.value);
   });
