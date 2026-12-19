@@ -3,6 +3,9 @@
 ## Team
 
 - Aryan Bhandari
+- Alish Adhikari
+- Subodh Subedi
+- Sujal Lamsal
 
 ## Problem
 
@@ -21,17 +24,6 @@ RESCUE MAP provides citizen SOS reporting, Supabase authentication and database 
 - `package.json` — local run scripts
 - `LICENSE` — MIT license
 
-## Setup and Run
-
-1. Configure a Supabase project and apply migrations from `supabase/migrations/` in numbered order.
-2. Deploy the functions in `supabase/functions/` or create your own Supabase RPC equivalents.
-3. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `js/config.js` or a gitignored `js/config.local.js`.
-4. Run locally:
-   ```bash
-   npm start
-   ```
-5. Open `http://localhost:5500/`.
-6. GitHub Pages deployment requires the repository branch and `/` root to be selected in repository settings.
 
 **RESCUE MAP — When Every Second Matters.**
 
