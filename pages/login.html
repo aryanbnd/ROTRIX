@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Citizen Login — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Citizen Portal</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="./volunteer-login.html" class="btn btn-ghost btn-sm">Volunteer Login</a>
+        <a href="./sos.html" class="btn btn-sos btn-sm">SOS</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div id="config-warning-slot"></div>
+
+    <!-- Login Selection Interface -->
+    <div class="portal-grid mb-3">
+      <div class="portal-card citizen" style="padding:1.25rem;border-color:rgba(255,87,71,0.55)">
+        <div>
+          <span class="badge badge-critical mb-1">Selected</span>
+          <h3>CITIZEN LOGIN</h3>
+          <p class="text-sm mb-0">Access your account, report emergencies and track your requests for assistance.</p>
+        </div>
+      </div>
+      <a href="./volunteer-login.html" class="portal-card volunteer" style="padding:1.25rem;text-decoration:none;color:inherit">
+        <div>
+          <span class="badge badge-teal mb-1">Separate Role Route</span>
+          <h3>VOLUNTEER LOGIN</h3>
+          <p class="text-sm mb-0">Access emergency alerts, find assigned incidents and coordinate your response.</p>
+        </div>
+      </a>
+    </div>
+
+    <div class="auth-split">
+      <section class="card">
+        <div class="tabs" role="tablist" aria-label="Citizen authentication options">
+          <button type="button" class="tab-btn active" role="tab" data-tab="signin">Sign In</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="register">Register</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="reset">Reset Password</button>
+        </div>
+
+        <div id="auth-feedback"></div>
+
+        <!-- Sign In Form -->
+        <form id="form-citizen-signin">
+          <div class="form-group">
+            <label class="form-label" for="cit-email">Email Address</label>
+            <input class="form-control" type="email" id="cit-email" required autocomplete="email" placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cit-password">Password</label>
+            <input class="form-control" type="password" id="cit-password" required autocomplete="current-password" placeholder="Enter your password">
+          </div>
+          <button type="submit" class="btn btn-sos btn-block btn-lg" id="btn-cit-signin">Sign In to Citizen Dashboard</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-citizen-register" class="hidden">
+          <div class="form-group">
+            <label class="form-label" for="reg-name">Full Name</label>
+            <input class="form-control" type="text" id="reg-name" required autocomplete="name" placeholder="Your full name">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-email">Email Address</label>
+            <input class="form-control" type="email" id="reg-email" required autocomplete="email" placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-phone">Phone Number (optional)</label>
+            <input class="form-control" type="tel" id="reg-phone" autocomplete="tel" placeholder="+977 98XXXXXXXX">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-password">Password</label>
+            <input class="form-control" type="password" id="reg-password" required minlength="6" autocomplete="new-password" placeholder="Minimum 6 characters">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-cit-register">Create Citizen Account</button>
+        </form>
+
+        <!-- Password Reset Form -->
+        <form id="form-citizen-reset" class="hidden">
+          <div class="form-group">
+            <label class="form-label" for="reset-email">Account Email</label>
+            <input class="form-control" type="email" id="reset-email" required autocomplete="email" placeholder="you@example.com">
+          </div>
+          <button type="submit" class="btn btn-secondary btn-block btn-lg" id="btn-cit-reset">Send Password Reset Link</button>
+        </form>
+      </section>
+
+      <aside class="stack">
+        <div class="card">
+          <h3>Citizen Account Features</h3>
+          <ul class="feature-list">
+            <li>One-tap Emergency SOS with real device GPS capture</li>
+            <li>Detailed emergency reporting with manual map pin adjustment</li>
+            <li>Real-time incident tracking timeline with unique Tracking ID</li>
+            <li>Live status notifications when approved responders accept or arrive</li>
+          </ul>
+        </div>
+        <div class="card-subtle text-sm">
+          <strong>Security notice:</strong> Citizen login does <em>not</em> grant access to volunteer or administrator tools.
+          Are you a responder? Use <a href="./volunteer-login.html">Volunteer Login</a>.
+          Administrators: <a href="./admin-login.html">Protected Admin Login</a>.
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module">
+    import { signInWithEmail, signUpCitizen, requestPasswordReset } from "../js/auth.js";
+    import { getAuthorizedAccount } from "../js/supabase-client.js";
+    import { escapeHtml, renderConfigBannerIfNeeded, setButtonLoading } from "../js/utils.js";
+
+    renderConfigBannerIfNeeded();
+
+    const feedback = document.getElementById("auth-feedback");
+    const showFeedback = (msg, type = "danger") => {
+      feedback.innerHTML = `<div class="alert alert-${type}" role="alert">${escapeHtml(msg)}</div>`;
+    };
+
+    const tabs = document.querySelectorAll("[data-tab]");
+    const forms = {
+      signin: document.getElementById("form-citizen-signin"),
+      register: document.getElementById("form-citizen-register"),
+      reset: document.getElementById("form-citizen-reset"),
+    };
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        feedback.innerHTML = "";
+        tabs.forEach((t) => t.classList.toggle("active", t === tab));
+        Object.entries(forms).forEach(([k, f]) => f.classList.toggle("hidden", k !== tab.dataset.tab));
+      });
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const safeNext = params.get("next");
+    const ALLOWED_NEXT = new Set(["dashboard.html", "sos.html", "report.html", "track.html"]);
+    const destPage = ALLOWED_NEXT.has(safeNext) ? safeNext : "dashboard.html";
+
+    forms.signin.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-cit-signin");
+      setButtonLoading(btn, true, "Signing in…");
+      feedback.innerHTML = "";
+      try {
+        await signInWithEmail(
+          document.getElementById("cit-email").value,
+          document.getElementById("cit-password").value
+        );
+        const acct = await getAuthorizedAccount();
+        if (!acct.profile) {
+          throw new Error("Could not verify your account profile in the database.");
+        }
+        window.location.href = `./${destPage}`;
+      } catch (err) {
+        showFeedback(err.message || "Sign in failed.");
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+
+    forms.register.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-cit-register");
+      setButtonLoading(btn, true, "Creating account…");
+      feedback.innerHTML = "";
+      try {
+        const res = await signUpCitizen({
+          fullName: document.getElementById("reg-name").value,
+          email: document.getElementById("reg-email").value,
+          phone: document.getElementById("reg-phone").value,
+          password: document.getElementById("reg-password").value,
+        });
+        if (res.session) {
+          window.location.href = `./${destPage}`;
+        } else {
+          showFeedback("Account created! Please check your email to confirm your address before signing in.", "success");
+        }
+      } catch (err) {
+        showFeedback(err.message || "Registration failed.");
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+
+    forms.reset.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-cit-reset");
+      setButtonLoading(btn, true, "Sending…");
+      feedback.innerHTML = "";
+      try {
+        await requestPasswordReset(document.getElementById("reset-email").value, "login.html");
+        showFeedback("Password reset link sent! Check your email inbox.", "success");
+      } catch (err) {
+        showFeedback(err.message || "Could not send reset email.");
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>

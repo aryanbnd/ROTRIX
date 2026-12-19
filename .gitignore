@@ -1,0 +1,8 @@
+# Local secrets & overrides (never commit!)
+js/config.local.js
+.env
+.env.*
+supabase/.temp/
+node_modules/
+.DS_Store
+Thumbs.db

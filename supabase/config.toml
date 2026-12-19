@@ -1,0 +1,43 @@
+# RESCUE MAP — Supabase Local & Edge Function Configuration
+project_id = "rescue-map-pokhara"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[auth]
+enabled = true
+site_url = "http://localhost:5500"
+additional_redirect_urls = ["https://aryanbnd.github.io/ROOTRIX/"]
+enable_signup = true
+
+# All Edge Functions perform explicit JWT verification and database role checks in code.
+# Setting verify_jwt = false only allows CORS preflight OPTIONS without auth;
+# every non-OPTIONS request strictly verifies the Bearer JWT via supabase.auth.getUser().
+[functions.create-sos]
+verify_jwt = false
+
+[functions.search-incident-by-tracking-id]
+verify_jwt = false
+
+[functions.notify-eligible-volunteers]
+verify_jwt = false
+
+[functions.accept-incident-assignment]
+verify_jwt = false
+
+[functions.update-volunteer-location]
+verify_jwt = false
+
+[functions.update-response-status]
+verify_jwt = false
+
+[functions.triage-incident]
+verify_jwt = false

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volunteer Login — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/volunteer.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Volunteer Portal</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="./login.html" class="btn btn-ghost btn-sm">Citizen Login</a>
+        <a href="./volunteer-register.html" class="btn btn-primary btn-sm">Apply as Volunteer</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div id="config-warning-slot"></div>
+
+    <div class="auth-split">
+      <section class="card" style="border-top:3px solid var(--accent-teal)">
+        <span class="badge badge-teal mb-1">Authorized Responder Route</span>
+        <h1 style="font-size:1.9rem">VOLUNTEER LOGIN</h1>
+        <p>Access emergency alerts, find assigned incidents and coordinate your response.</p>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" data-tab="signin">Sign In</button>
+          <button type="button" class="tab-btn" role="tab" data-tab="reset">Reset Password</button>
+        </div>
+
+        <div id="vol-auth-feedback"></div>
+
+        <form id="form-vol-signin">
+          <div class="form-group">
+            <label class="form-label" for="vol-email">Volunteer Email</label>
+            <input class="form-control" type="email" id="vol-email" required autocomplete="email" placeholder="responder@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="vol-password">Password</label>
+            <input class="form-control" type="password" id="vol-password" required autocomplete="current-password" placeholder="Enter your password">
+          </div>
+          <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-vol-signin">Verify &amp; Enter Volunteer Dashboard</button>
+        </form>
+
+        <form id="form-vol-reset" class="hidden">
+          <div class="form-group">
+            <label class="form-label" for="vol-reset-email">Account Email</label>
+            <input class="form-control" type="email" id="vol-reset-email" required autocomplete="email" placeholder="responder@example.com">
+          </div>
+          <button type="submit" class="btn btn-secondary btn-block btn-lg" id="btn-vol-reset">Send Password Reset Link</button>
+        </form>
+
+        <p class="text-sm text-muted mt-2 mb-0">
+          New responder? <a href="./volunteer-register.html">Register as a volunteer</a> (requires administrator approval).
+        </p>
+      </section>
+
+      <aside class="stack">
+        <div class="card">
+          <h3>Volunteer Portal Capabilities</h3>
+          <ul class="feature-list">
+            <li>Realtime emergency alerts &amp; unread counter</li>
+            <li>Available incident discovery with category &amp; nearby filters</li>
+            <li>Authorized Tracking ID lookup (<span class="mono">RM-YYYY-XXXXXX</span>)</li>
+            <li>Race-safe assignment acceptance &amp; status updates</li>
+            <li>Official Google Maps directions (driving, walking, bicycling)</li>
+          </ul>
+        </div>
+        <div class="alert alert-info">
+          <div>
+            <strong>Role &amp; Verification Check:</strong> We check your actual role and administrator approval
+            status in the Supabase database after authentication. Pending volunteers are routed to a verification-pending
+            status page. Volunteer login never grants administrator privileges.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module">
+    import { signInWithEmail, requestPasswordReset, signOutAndRedirect } from "../js/auth.js";
+    import { getAuthorizedAccount } from "../js/supabase-client.js";
+    import { escapeHtml, renderConfigBannerIfNeeded, setButtonLoading } from "../js/utils.js";
+
+    renderConfigBannerIfNeeded();
+
+    const feedback = document.getElementById("vol-auth-feedback");
+    const showFeedback = (msg, type = "danger") => {
+      feedback.innerHTML = `<div class="alert alert-${type}" role="alert">${escapeHtml(msg)}</div>`;
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "not_volunteer") {
+      showFeedback("This account is registered as a citizen. Apply as a volunteer and await admin approval to access responder tools.", "warning");
+    }
+
+    const tabs = document.querySelectorAll("[data-tab]");
+    const formSignin = document.getElementById("form-vol-signin");
+    const formReset = document.getElementById("form-vol-reset");
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        feedback.innerHTML = "";
+        tabs.forEach((t) => t.classList.toggle("active", t === tab));
+        formSignin.classList.toggle("hidden", tab.dataset.tab !== "signin");
+        formReset.classList.toggle("hidden", tab.dataset.tab !== "reset");
+      });
+    });
+
+    formSignin.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-vol-signin");
+      setButtonLoading(btn, true, "Verifying role…");
+      feedback.innerHTML = "";
+      try {
+        await signInWithEmail(
+          document.getElementById("vol-email").value,
+          document.getElementById("vol-password").value
+        );
+        const acct = await getAuthorizedAccount();
+        if (!acct.volunteerProfile) {
+          await signOutAndRedirect("volunteer-login.html?error=not_volunteer");
+          return;
+        }
+        if (acct.volunteerProfile.approval_status === "approved" && ["volunteer", "admin"].includes(acct.profile?.role)) {
+          window.location.href = "./volunteer.html";
+        } else {
+          window.location.href = "./volunteer-pending.html";
+        }
+      } catch (err) {
+        showFeedback(err.message || "Volunteer sign in failed.");
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+
+    formReset.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-vol-reset");
+      setButtonLoading(btn, true, "Sending…");
+      try {
+        await requestPasswordReset(document.getElementById("vol-reset-email").value, "volunteer-login.html");
+        showFeedback("Password reset link sent! Check your email inbox.", "success");
+      } catch (err) {
+        showFeedback(err.message || "Could not send reset email.");
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>

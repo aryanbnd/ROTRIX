@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verification Pending — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/volunteer.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Verification Status</span></span>
+      </a>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-pending-signout">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card pending-card">
+      <div class="pending-icon" aria-hidden="true">&#9203;</div>
+      <span class="badge badge-medium mb-1" id="pending-badge">Verification Pending</span>
+      <h1 style="font-size:1.85rem" id="pending-title">Your Volunteer Account Is Under Review</h1>
+      <p id="pending-desc">
+        For citizen safety and data privacy, volunteers must be approved by a RESCUE MAP administrator before
+        receiving sensitive emergency alerts or accepting incident assignments.
+      </p>
+      <div class="card-subtle text-sm mt-2 mb-3" id="pending-meta">Checking your latest database status…</div>
+      <div class="flex-wrap" style="justify-content:center">
+        <button type="button" class="btn btn-primary" id="btn-refresh-status">Check Approval Status</button>
+        <a href="./dashboard.html" class="btn btn-secondary">Go to Citizen Dashboard</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module">
+    import { signOutAndRedirect } from "../js/auth.js";
+    import { getAuthorizedAccount } from "../js/supabase-client.js";
+    import { escapeHtml, statusBadgeClass } from "../js/utils.js";
+
+    async function checkStatus() {
+      const acct = await getAuthorizedAccount();
+      if (!acct.configured) {
+        document.getElementById("pending-meta").textContent = "Supabase is not configured yet.";
+        return;
+      }
+      if (!acct.user) {
+        window.location.replace("./volunteer-login.html");
+        return;
+      }
+      const vp = acct.volunteerProfile;
+      if (!vp) {
+        window.location.replace("./volunteer-register.html");
+        return;
+      }
+      if (vp.approval_status === "approved" && ["volunteer", "admin"].includes(acct.profile?.role)) {
+        window.location.replace("./volunteer.html");
+        return;
+      }
+
+      const badge = document.getElementById("pending-badge");
+      const title = document.getElementById("pending-title");
+      const desc = document.getElementById("pending-desc");
+      const meta = document.getElementById("pending-meta");
+
+      badge.className = `badge ${statusBadgeClass(vp.approval_status)} mb-1`;
+      badge.textContent = vp.approval_status.toUpperCase();
+
+      if (vp.approval_status === "rejected") {
+        title.textContent = "Volunteer Application Not Approved";
+        desc.textContent = "An administrator reviewed your application and did not approve volunteer access at this time.";
+      } else if (vp.approval_status === "suspended") {
+        title.textContent = "Volunteer Access Suspended";
+        desc.textContent = "Your volunteer response access is currently suspended. Contact an administrator for assistance.";
+      }
+
+      meta.innerHTML = `
+        <strong>Area:</strong> ${escapeHtml(vp.service_area_label || "Pokhara, Nepal")} &bull;
+        <strong>Status:</strong> ${escapeHtml(vp.approval_status)}
+        ${vp.verification_notes ? `<br><strong>Admin Note:</strong> ${escapeHtml(vp.verification_notes)}` : ""}
+      `;
+    }
+
+    document.getElementById("btn-refresh-status").addEventListener("click", checkStatus);
+    document.getElementById("btn-pending-signout").addEventListener("click", () => signOutAndRedirect("index.html"));
+    checkStatus();
+  </script>
+</body>
+</html>

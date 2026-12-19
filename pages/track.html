@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Track Incident — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/sos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Incident Tracking</span></span>
+      </a>
+      <nav class="nav-links">
+        <a class="nav-link" href="./dashboard.html">Dashboard</a>
+        <a class="nav-link" href="./sos.html">SOS</a>
+        <a class="nav-link" href="./report.html">Report</a>
+        <a class="nav-link active" href="./track.html">Track</a>
+      </nav>
+      <a href="./sos.html" class="btn btn-sos btn-sm">SOS</a>
+    </div>
+  </header>
+
+  <main class="container page-section" style="max-width:840px">
+    <div id="config-warning-slot"></div>
+    <h1>Track Your Emergency Request</h1>
+    <p>Enter your tracking ID to see real-time status updates and responder progress milestones.</p>
+
+    <form id="track-search-form" class="card mb-3">
+      <div class="search-bar-row" style="display:flex;gap:0.65rem;flex-wrap:wrap">
+        <input class="form-control mono" style="flex:1;min-width:220px" id="track-id-input" placeholder="e.g. RM-2026-123456" required>
+        <button type="submit" class="btn btn-primary">Track Incident</button>
+      </div>
+    </form>
+
+    <div id="track-result"></div>
+
+    <div class="card mt-3">
+      <h3>Direct Emergency Numbers</h3>
+      <div data-hotlines-slot></div>
+    </div>
+  </main>
+
+  <a href="./sos.html" class="sos-fab" aria-label="Emergency SOS">SOS</a>
+
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a class="mobile-nav-item" href="./dashboard.html">Home</a>
+    <a class="mobile-nav-item" href="./report.html">Report</a>
+    <a class="mobile-nav-sos" href="./sos.html" aria-label="Emergency SOS">SOS</a>
+    <a class="mobile-nav-item active" href="./track.html">Track</a>
+    <a class="mobile-nav-item" href="../index.html">Portal</a>
+  </nav>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module" src="../js/track.js"></script>
+</body>
+</html>

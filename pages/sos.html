@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Emergency SOS — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/sos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Emergency SOS</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="./dashboard.html" class="btn btn-ghost btn-sm">Dashboard</a>
+        <a href="tel:100" class="btn btn-sos btn-sm">Call 100</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sos-shell">
+    <div id="config-warning-slot"></div>
+
+    <div class="sos-progress" aria-label="SOS progress">
+      <div class="sos-progress-step active" data-sos-step-dot></div>
+      <div class="sos-progress-step" data-sos-step-dot></div>
+      <div class="sos-progress-step" data-sos-step-dot></div>
+      <div class="sos-progress-step" data-sos-step-dot></div>
+    </div>
+
+    <!-- STEP 1 & 2: GPS CAPTURE & LOCATION CONFIRMATION -->
+    <section id="sos-panel-gps" class="card">
+      <div class="flex-between mb-1">
+        <span class="badge badge-sos">SOS Workflow</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-sos-retry-gps">Retry GPS</button>
+      </div>
+      <h1 style="font-size:1.85rem">Confirm Your Emergency Location</h1>
+      <p id="sos-gps-status" class="text-sm">Preparing high-accuracy GPS capture…</p>
+
+      <div id="sos-gps-warning" class="alert alert-warning hidden" role="alert"></div>
+
+      <div id="sos-coords-readout" class="coords-readout mb-1"></div>
+      <div id="sos-accuracy-slot" class="mb-1"></div>
+      <div id="sos-address-slot" class="mb-2"></div>
+
+      <div id="sos-map" class="map-frame map-frame-sm mb-2"></div>
+      <p class="text-sm text-muted" id="sos-manual-hint">If GPS is unavailable or inaccurate, click on the map or enter coordinates manually below.</p>
+
+      <details id="sos-manual-section" class="card-subtle mb-2">
+        <summary style="cursor:pointer;font-weight:600">Adjust or Enter Location Manually</summary>
+        <div class="form-grid-2 mt-2">
+          <div class="form-group">
+            <label class="form-label" for="sos-manual-lat">Latitude</label>
+            <input class="form-control mono" type="number" step="any" id="sos-manual-lat" placeholder="e.g. 28.2096">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="sos-manual-lng">Longitude</label>
+            <input class="form-control mono" type="number" step="any" id="sos-manual-lng" placeholder="e.g. 83.9856">
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-apply-manual-coords">Use Manual Coordinates</button>
+      </details>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="sos-landmark-input">Nearby Landmark (optional)</label>
+          <input class="form-control" type="text" id="sos-landmark-input" placeholder="e.g. Near Lakeside Hallan Chowk">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="sos-note-input">Brief Emergency Note (optional)</label>
+          <input class="form-control" type="text" id="sos-note-input" placeholder="e.g. Injured motorist, need help">
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-sos btn-block btn-lg" id="btn-sos-continue" disabled>
+        Continue to SOS Confirmation
+      </button>
+
+      <div class="mt-3">
+        <h3 style="font-size:0.95rem">Direct Emergency Phone Lines (Always Fastest in Immediate Danger)</h3>
+        <div data-hotlines-slot></div>
+      </div>
+    </section>
+
+    <!-- STEP 3: MINIMAL, FAST SOS CONFIRMATION -->
+    <section id="sos-panel-confirm" class="card sos-confirm-card hidden" role="dialog" aria-labelledby="sos-confirm-title">
+      <div class="sos-orb-wrap" style="padding:0.5rem 0 1rem">
+        <div class="sos-orb" style="width:110px;height:110px;cursor:default" aria-hidden="true">
+          <span class="sos-orb-label" style="font-size:1.75rem">SOS</span>
+        </div>
+      </div>
+      <h1 id="sos-confirm-title" style="font-size:2rem">ARE YOU IN AN EMERGENCY?</h1>
+      <p>Your location will be securely saved and eligible approved volunteers and administrators will be alerted.</p>
+      <div class="card-subtle mono text-sm" id="sos-confirm-location-summary"></div>
+
+      <div class="sos-confirm-actions">
+        <button type="button" class="btn btn-sos btn-lg" id="btn-sos-send">SEND SOS</button>
+        <button type="button" class="btn btn-secondary btn-lg" id="btn-sos-cancel">CANCEL</button>
+      </div>
+      <p class="text-sm text-muted mt-2 mb-0">
+        Sending an SOS submits an alert on RESCUE MAP — it does not automatically dispatch official ambulances or police.
+      </p>
+    </section>
+
+    <!-- STEP 5: SOS RECEIVED SCREEN -->
+    <section id="sos-panel-success" class="card sos-received-card hidden">
+      <div style="text-align:center">
+        <span class="badge badge-ok mb-1">Submitted to RESCUE MAP</span>
+        <h1 style="font-size:2.1rem">SOS RECEIVED</h1>
+      </div>
+
+      <div class="tracking-hero-box">
+        <div class="coords-label">Your Tracking ID</div>
+        <div class="tracking-hero-id" id="sos-success-tracking">—</div>
+      </div>
+
+      <div class="coords-readout mb-2">
+        <div><span class="coords-label">Submitted Location</span><span id="sos-success-location">—</span></div>
+        <div><span class="coords-label">Submission Time</span><span id="sos-success-time">—</span></div>
+        <div><span class="coords-label">Current Status</span><span id="sos-success-status">—</span></div>
+      </div>
+
+      <div class="alert alert-info">
+        <span id="sos-volunteers-notified">Administrators have been alerted.</span>
+      </div>
+
+      <div class="alert alert-warning" role="alert">
+        <div>
+          <strong>Important Disclaimer:</strong>
+          <span id="sos-success-disclaimer">
+            Your SOS has been submitted to RESCUE MAP. This does not mean emergency services have been dispatched.
+            If you are in immediate danger, call the relevant emergency service directly.
+          </span>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <h3 style="font-size:0.95rem">Call Emergency Services Directly</h3>
+        <div data-hotlines-slot></div>
+      </div>
+
+      <div class="flex-wrap">
+        <a id="sos-track-link" href="./track.html" class="btn btn-primary btn-lg">Track Incident</a>
+        <a href="./dashboard.html" class="btn btn-secondary btn-lg">Return to Dashboard</a>
+      </div>
+    </section>
+  </main>
+
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a class="mobile-nav-item" href="../index.html">Home</a>
+    <a class="mobile-nav-item" href="./report.html">Report</a>
+    <a class="mobile-nav-sos" href="./sos.html" aria-label="Emergency SOS">SOS</a>
+    <a class="mobile-nav-item" href="./track.html">Track</a>
+    <a class="mobile-nav-item" href="./dashboard.html">Dashboard</a>
+  </nav>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module" src="../js/sos.js"></script>
+</body>
+</html>
