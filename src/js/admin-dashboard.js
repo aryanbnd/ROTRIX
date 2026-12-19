@@ -6,6 +6,7 @@ import { CONFIG } from "./config.js";
 import { requireAdmin, signOutAndRedirect } from "./auth.js";
 import { getSupabase } from "./supabase-client.js";
 import { createInteractiveMap, buildGoogleMapsDirectionsUrl } from "./google-maps.js";
+import { initAdminChat } from "./admin-chat.js";
 import { isValidCoordinates } from "./location.js";
 import {
   escapeHtml,
@@ -200,4 +201,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   await loadAdminDashboard();
+  await initAdminChat();
 });

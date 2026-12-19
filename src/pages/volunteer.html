@@ -20,6 +20,7 @@
         <a class="nav-link" href="#tracking-search-section">Search ID</a>
         <a class="nav-link" href="#my-assignments-section">Assignments</a>
         <a class="nav-link" href="#notifications-section">Alerts</a>
+        <a class="nav-link" href="#volunteer-chat-section">Chat</a>
         <a class="nav-link" href="#preferences-section">Preferences</a>
       </nav>
       <div class="nav-actions">
@@ -124,6 +125,35 @@
           <div id="my-assignments-list" class="stack">
             <div class="empty-state">Loading your assignments…</div>
           </div>
+        </section>
+
+        <section id="volunteer-chat-section" class="card mt-2">
+          <div class="flex-between mb-1">
+            <h2 style="margin:0">Volunteer Chat</h2>
+            <span class="badge badge-teal" id="chat-realtime-status">Connecting…</span>
+          </div>
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="chat-room-type">Chat Room</label>
+              <select id="chat-room-type" class="form-control">
+                <option value="general">Volunteer General Chat</option>
+                <option value="incident">Incident Coordination</option>
+              </select>
+            </div>
+            <div class="form-group hidden" id="chat-incident-room-wrap">
+              <label class="form-label" for="chat-incident-select">Incident</label>
+              <select id="chat-incident-select" class="form-control">
+                <option value="">Select an incident</option>
+              </select>
+            </div>
+          </div>
+          <div id="volunteer-chat-messages" class="chat-message-list">
+            <div class="empty-state">Loading chat…</div>
+          </div>
+          <form id="volunteer-chat-form" class="chat-composer">
+            <input id="volunteer-chat-input" class="form-control" maxlength="2000" required placeholder="Message approved volunteers…">
+            <button type="submit" class="btn btn-primary" id="btn-volunteer-chat-send">Send</button>
+          </form>
         </section>
       </div>
 

@@ -22,6 +22,7 @@ import {
 } from "./location.js";
 import { createInteractiveMap, buildGoogleMapsDirectionsUrl } from "./google-maps.js";
 import { VolunteerNotificationCenter } from "./volunteer-notifications.js";
+import { initVolunteerChat } from "./volunteer-chat.js";
 import { initVolunteerTrackingSearch } from "./volunteer-search.js";
 import {
   escapeHtml,
@@ -316,7 +317,7 @@ async function loadData() {
     sb
       .from("assignments")
       .select(
-        "id, incident_id, status, notes, accepted_at, completed_at, incidents(id, tracking_code, category, severity, status, latitude, longitude, address, public_area)"
+        "id, incident_id, status, notes, accepted_at, completed_at, incidents(id, tracking_code, reporter_id, category, severity, status, latitude, longitude, address, public_area, contact_phone)"
       )
       .eq("volunteer_id", state.acct.user.id)
       .neq("status", "cancelled")
@@ -333,7 +334,19 @@ async function loadData() {
     }));
   }
   if (!assignRes.error) {
-    state.assignments = (assignRes.data ?? []).map((assignment) => {
+    const assignments = assignRes.data ?? [];
+    const reporterIds = assignments
+      .map((assignment) => assignment.incidents?.reporter_id)
+      .filter(Boolean);
+    let phoneByReporter = new Map();
+    if (reporterIds.length > 0) {
+      const { data: reporterProfiles } = await sb
+        .from("profiles")
+        .select("id, phone")
+        .in("id", [...new Set(reporterIds)]);
+      phoneByReporter = new Map((reporterProfiles || []).map((profile) => [profile.id, profile.phone]));
+    }
+    state.assignments = assignments.map((assignment) => {
       const inc = assignment.incidents;
       return {
         ...assignment,
@@ -344,6 +357,7 @@ async function loadData() {
           tracking_id: inc.tracking_code,
           is_sos: inc.severity === "critical",
           approximate_location: inc.address || inc.public_area || "Pokhara Valley",
+          contact_phone: inc.contact_phone || phoneByReporter.get(inc.reporter_id) || null,
         } : {},
       };
     });
@@ -645,4 +659,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   window.addEventListener("beforeunload", () => state.stopLocationWatcher?.());
 
   await loadData();
+  await initVolunteerChat({
+    userId: acct.user.id,
+    incidents: state.incidents,
+  });
 });

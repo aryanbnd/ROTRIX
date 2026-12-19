@@ -6,6 +6,7 @@
   <title>Admin Console — RESCUE MAP</title>
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/volunteer.css">
 </head>
 <body>
   <header class="site-header">
@@ -82,6 +83,35 @@
           </tbody>
         </table>
       </div>
+    </section>
+
+    <section class="card mb-3" id="admin-chat-section">
+      <div class="flex-between mb-1">
+        <h3 style="margin:0">Volunteer Chat Monitor</h3>
+        <span class="badge badge-teal" id="admin-chat-realtime-status">Connecting…</span>
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="admin-chat-room-type">Chat Room</label>
+          <select id="admin-chat-room-type" class="form-control">
+            <option value="general">Volunteer General Chat</option>
+            <option value="incident">Incident Coordination</option>
+          </select>
+        </div>
+        <div class="form-group hidden" id="admin-chat-incident-room-wrap">
+          <label class="form-label" for="admin-chat-incident-select">Incident</label>
+          <select id="admin-chat-incident-select" class="form-control">
+            <option value="">Select an incident</option>
+          </select>
+        </div>
+      </div>
+      <div id="admin-chat-messages" class="chat-message-list">
+        <div class="empty-state">Loading chat…</div>
+      </div>
+      <form id="admin-chat-form" class="chat-composer">
+        <input id="admin-chat-input" class="form-control" maxlength="2000" required placeholder="Send as administrator…">
+        <button type="submit" class="btn btn-primary" id="btn-admin-chat-send">Send</button>
+      </form>
     </section>
 
     <section class="card">
