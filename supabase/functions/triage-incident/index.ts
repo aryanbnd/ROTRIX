@@ -136,3 +136,4 @@ Incident description: ${description}`;
     return errorResponse("Unexpected error during AI triage.", 500, "INTERNAL_ERROR");
   }
 });
+// AI used: GitHub Copilot

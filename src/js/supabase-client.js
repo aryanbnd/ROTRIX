@@ -163,3 +163,4 @@ export async function callEdgeFunction(functionName, body = {}) {
 
   return data ?? { ok: true };
 }
+// AI used: GitHub Copilot

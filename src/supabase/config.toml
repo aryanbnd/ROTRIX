@@ -41,3 +41,4 @@ verify_jwt = false
 
 [functions.triage-incident]
 verify_jwt = false
+# AI used: GitHub Copilot

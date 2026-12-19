@@ -74,3 +74,4 @@ export function isGoogleMapsKeyConfigured() {
     !CONFIG.GOOGLE_MAPS_API_KEY.includes("YOUR_GOOGLE_MAPS_API_KEY")
   );
 }
+// AI used: GitHub Copilot

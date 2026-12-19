@@ -235,3 +235,4 @@ DROP POLICY IF EXISTS audit_logs_select_admin ON public.audit_logs;
 CREATE POLICY audit_logs_select_admin ON public.audit_logs
   FOR SELECT TO authenticated
   USING (app_private.is_admin());
+-- AI used: GitHub Copilot

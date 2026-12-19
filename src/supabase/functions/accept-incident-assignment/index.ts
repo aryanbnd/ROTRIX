@@ -73,3 +73,4 @@ Deno.serve(async (req: Request) => {
     return errorResponse("Unexpected error while accepting assignment.", 500, "INTERNAL_ERROR");
   }
 });
+// AI used: GitHub Copilot

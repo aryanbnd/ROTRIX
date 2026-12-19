@@ -167,3 +167,4 @@ export function sanitizeText(raw: unknown, maxLen = 500): string | null {
   if (!trimmed) return null;
   return trimmed.slice(0, maxLen);
 }
+// AI used: GitHub Copilot

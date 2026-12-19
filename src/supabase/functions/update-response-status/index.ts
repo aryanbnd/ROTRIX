@@ -77,3 +77,4 @@ Deno.serve(async (req: Request) => {
     return errorResponse("Unexpected error updating response status.", 500, "INTERNAL_ERROR");
   }
 });
+// AI used: GitHub Copilot

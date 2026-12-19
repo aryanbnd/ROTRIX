@@ -183,3 +183,4 @@ DROP TRIGGER IF EXISTS trg_sync_incident_public ON public.incidents;
 CREATE TRIGGER trg_sync_incident_public
   AFTER INSERT OR UPDATE OR DELETE ON public.incidents
   FOR EACH ROW EXECUTE FUNCTION app_private.sync_incident_public();
+-- AI used: GitHub Copilot

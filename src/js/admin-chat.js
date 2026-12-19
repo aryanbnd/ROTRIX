@@ -191,3 +191,4 @@ export async function initAdminChat({ incidents = [] } = {}) {
     if (pollTimer) window.clearInterval(pollTimer);
   };
 }
+// AI used: GitHub Copilot

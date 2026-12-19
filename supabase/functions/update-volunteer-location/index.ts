@@ -114,3 +114,4 @@ Deno.serve(async (req: Request) => {
     return errorResponse("Unexpected server error updating location.", 500, "INTERNAL_ERROR");
   }
 });
+// AI used: GitHub Copilot

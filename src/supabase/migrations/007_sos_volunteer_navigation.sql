@@ -849,3 +849,4 @@ $$;
 
 REVOKE ALL ON FUNCTION public.update_assignment_status_tx(UUID, UUID, TEXT, TEXT, BOOLEAN) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.update_assignment_status_tx(UUID, UUID, TEXT, TEXT, BOOLEAN) TO service_role;
+-- AI used: GitHub Copilot

@@ -53,3 +53,4 @@ Deno.serve(async (req: Request) => {
     return errorResponse("Failed to dispatch volunteer notifications.", 500, "INTERNAL_ERROR");
   }
 });
+// AI used: GitHub Copilot

@@ -126,3 +126,4 @@ $$;
 
 REVOKE ALL ON FUNCTION public.apply_for_volunteer(TEXT, TEXT, TEXT, TEXT, TEXT[], TEXT, NUMERIC) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.apply_for_volunteer(TEXT, TEXT, TEXT, TEXT, TEXT[], TEXT, NUMERIC) TO authenticated;
+-- AI used: GitHub Copilot

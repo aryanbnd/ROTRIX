@@ -73,3 +73,4 @@ document.addEventListener("DOMContentLoaded", async () => {
     console.warn("Landing stats load skipped:", err.message);
   }
 });
+// AI used: GitHub Copilot

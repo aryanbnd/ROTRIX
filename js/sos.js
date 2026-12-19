@@ -386,3 +386,4 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   document.getElementById("btn-sos-send")?.addEventListener("click", submitSos);
 });
+// AI used: GitHub Copilot

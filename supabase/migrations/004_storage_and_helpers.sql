@@ -114,3 +114,4 @@ AS $$
 $$;
 
 GRANT EXECUTE ON FUNCTION public.haversine_km(DOUBLE PRECISION, DOUBLE PRECISION, DOUBLE PRECISION, DOUBLE PRECISION) TO anon, authenticated, service_role;
+-- AI used: GitHub Copilot
