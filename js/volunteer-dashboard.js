@@ -166,6 +166,13 @@ function renderAvailableIncidents() {
         ? buildGoogleMapsDirectionsUrl(inc.latitude, inc.longitude, state.travelMode)
         : null;
       const distLabel = formatApproxDistance(inc._approxKm);
+      const responseState = inc.response_state || {};
+      const acceptedBy = responseState.accepted
+        ? responseState.primary_name || "A volunteer"
+        : null;
+      const alreadyPrimary = responseState.primary_volunteer_id === state.acct.user.id;
+      const joinedAsHelper = Boolean(responseState.joined_as_helper);
+      const helperCount = Number(responseState.helper_count || 0);
 
       return `
         <article class="incident-card is-${escapeHtml(inc.severity)}">
@@ -175,6 +182,7 @@ function renderAvailableIncidents() {
               ${inc.is_sos ? `<span class="badge badge-sos">SOS</span>` : ""}
               <span class="badge ${severityBadgeClass(inc.severity)}">${escapeHtml(inc.severity)}</span>
               <span class="badge ${statusBadgeClass(inc.status)}">${escapeHtml(formatStatus(inc.status))}</span>
+              ${acceptedBy ? `<span class="badge badge-ok">ACCEPTED</span>` : ""}
             </div>
             <span class="text-sm text-muted">${escapeHtml(formatRelativeTime(inc.created_at))}</span>
           </div>
@@ -182,11 +190,20 @@ function renderAvailableIncidents() {
           <p class="text-sm mb-1">${escapeHtml(inc.description || "Emergency assistance requested.")}</p>
           <div class="incident-meta">
             <span><strong>Location:</strong> ${escapeHtml(inc.approximate_location)}</span>
+            ${acceptedBy ? `<span><strong>Accepted by:</strong> ${escapeHtml(acceptedBy)}</span>` : ""}
+            ${helperCount > 0 ? `<span><strong>Backup helpers:</strong> ${helperCount}</span>` : ""}
             ${distLabel ? `<span><strong>Distance:</strong> ${escapeHtml(distLabel)}</span>` : ""}
             ${inc.people_affected ? `<span><strong>Affected:</strong> ${escapeHtml(inc.people_affected)}</span>` : ""}
           </div>
           <div class="flex-wrap">
-            <button type="button" class="btn btn-sos btn-sm" data-accept-id="${escapeHtml(inc.id)}">Accept Assignment</button>
+            ${acceptedBy
+              ? joinedAsHelper
+                ? `<button type="button" class="btn btn-ghost btn-sm" disabled>Joined as Helper</button>`
+                : alreadyPrimary
+                  ? `<button type="button" class="btn btn-primary btn-sm" disabled>Accepted by You</button>`
+                  : `<button type="button" class="btn btn-sos btn-sm" data-helper-id="${escapeHtml(inc.id)}">HELP — JOIN AS BACKUP</button>`
+              : `<button type="button" class="btn btn-sos btn-sm" data-accept-id="${escapeHtml(inc.id)}">Accept Assignment</button>`
+            }
             <button type="button" class="btn btn-secondary btn-sm" data-view-tid="${escapeHtml(inc.tracking_id)}">View Details</button>
             ${
               dirUrl
@@ -201,6 +218,9 @@ function renderAvailableIncidents() {
 
   container.querySelectorAll("[data-accept-id]").forEach((btn) => {
     btn.addEventListener("click", () => acceptAssignment(btn.dataset.acceptId, btn));
+  });
+  container.querySelectorAll("[data-helper-id]").forEach((btn) => {
+    btn.addEventListener("click", () => joinAsHelper(btn.dataset.helperId, btn));
   });
   container.querySelectorAll("[data-view-tid]").forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -311,7 +331,7 @@ async function loadData() {
       .select(
         "id, tracking_code, category, severity, status, title, description, latitude, longitude, address, public_area, created_at"
       )
-      .in("status", ["reported", "triaged", "verified"])
+      .in("status", ["reported", "triaged", "verified", "assigned"])
       .order("created_at", { ascending: false })
       .limit(100),
     sb
@@ -325,13 +345,25 @@ async function loadData() {
   ]);
 
   if (!incRes.error) {
-    state.incidents = (incRes.data ?? []).map((inc) => ({
-      ...inc,
-      tracking_id: inc.tracking_code,
-      is_sos: inc.severity === "critical",
-      approximate_location: inc.address || inc.public_area || "Pokhara Valley",
-      description: inc.description || inc.title,
-    }));
+    const incidents = incRes.data ?? [];
+    const assignmentStates = await Promise.all(
+      incidents.map((incident) =>
+        sb.rpc("get_emergency_response_state", { p_incident_id: incident.id })
+          .then(({ data }) => [incident.id, data])
+      )
+    );
+    const stateByIncident = new Map(assignmentStates);
+    state.incidents = incidents.map((inc) => {
+      const responseState = stateByIncident.get(inc.id) || {};
+      return {
+        ...inc,
+        tracking_id: inc.tracking_code,
+        is_sos: inc.severity === "critical",
+        approximate_location: inc.address || inc.public_area || "Pokhara Valley",
+        description: inc.description || inc.title,
+        response_state: responseState,
+      };
+    });
   }
   if (!assignRes.error) {
     const assignments = assignRes.data ?? [];
@@ -366,6 +398,27 @@ async function loadData() {
   renderStats();
   renderAvailableIncidents();
   renderAssignments();
+}
+
+async function joinAsHelper(incidentId, btn) {
+  setButtonLoading(btn, true, "Joining…");
+  try {
+    const sb = getSupabase();
+    const { data, error } = await sb.rpc("join_emergency_helper", {
+      p_incident_id: incidentId,
+    });
+    if (error) throw error;
+    showToast(
+      "Joined as backup",
+      `${data?.helper_name || "Volunteer"} joined this emergency as a helper.`,
+      "success"
+    );
+    await loadData();
+  } catch (err) {
+    showToast("Could not join as backup", err.message, "error");
+  } finally {
+    setButtonLoading(btn, false);
+  }
 }
 
 async function acceptAssignment(incidentId, btn, onDone) {
@@ -621,6 +674,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   state.searchCtrl = initVolunteerTrackingSearch({
     getTravelMode: () => state.travelMode,
     onAcceptIncident: (id, cb) => acceptAssignment(id, null, cb),
+    onJoinHelper: (id) => joinAsHelper(id, null),
     onUpdateStatus: () => {
       document.getElementById("my-assignments-section")?.scrollIntoView({ behavior: "smooth" });
     },

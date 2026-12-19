@@ -176,6 +176,8 @@ async function loadAdminDashboard() {
                   <td><span class="badge ${statusBadgeClass(inc.status)}">${escapeHtml(formatStatus(inc.status))}</span></td>
                   <td>
                     ${escapeHtml(inc.approximate_location)}<br>
+                    ${inc.accepted ? `<strong>Accepted by:</strong> ${escapeHtml(inc.primary_name || "Volunteer")}<br>` : ""}
+                    ${(inc.helpers || []).length > 0 ? `<strong>Backup helpers:</strong> ${escapeHtml(inc.helpers.map((helper) => helper.name).join(", "))}<br>` : ""}
                     ${dirUrl ? `<a class="text-sm" href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer">Google Maps</a>` : ""}
                   </td>
                 </tr>`;

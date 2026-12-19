@@ -18,7 +18,7 @@ import {
   setButtonLoading,
 } from "./utils.js";
 
-export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, onUpdateStatus }) {
+export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, onJoinHelper, onUpdateStatus }) {
   const form = document.getElementById("tracking-search-form");
   const input = document.getElementById("tracking-search-input");
   const btn = document.getElementById("btn-tracking-search");
@@ -49,12 +49,22 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
       });
       if (error) throw error;
       const inc = data.incident;
+      const responseResult = await sb.rpc("get_emergency_response_state", {
+        p_incident_id: inc.id,
+      });
+      const responseState = responseResult.data || {};
       const mode = getTravelMode?.() || "driving";
       const hasCoords = isValidCoordinates(Number(inc.latitude), Number(inc.longitude));
       const dirUrl = hasCoords
         ? buildGoogleMapsDirectionsUrl(inc.latitude, inc.longitude, mode)
         : null;
       const distLabel = formatApproxDistance(inc.approx_distance_km);
+      const acceptedBy = responseState.accepted
+        ? responseState.primary_name || "A volunteer"
+        : null;
+      const alreadyPrimary = responseState.primary_volunteer_id === (await sb.auth.getUser()).data.user?.id;
+      const joinedAsHelper = Boolean(responseState.joined_as_helper);
+      const helperCount = Number(responseState.helper_count || 0);
 
       resultSlot.innerHTML = `
         <div class="incident-card is-${escapeHtml(inc.severity)} mt-2">
@@ -64,6 +74,7 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
               ${inc.is_sos ? `<span class="badge badge-sos">SOS</span>` : ""}
               <span class="badge ${severityBadgeClass(inc.severity)}">${escapeHtml(inc.severity)}</span>
               <span class="badge ${statusBadgeClass(inc.status)}">${escapeHtml(formatStatus(inc.status))}</span>
+              ${acceptedBy ? `<span class="badge badge-ok">ACCEPTED</span>` : ""}
             </div>
             <span class="text-sm text-muted">${escapeHtml(formatTimestamp(inc.created_at))}</span>
           </div>
@@ -71,6 +82,8 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
           <p class="text-sm">${escapeHtml(inc.description || "No additional description provided.")}</p>
           <div class="incident-meta">
             <span><strong>Location:</strong> ${escapeHtml(inc.approximate_location)}</span>
+            ${acceptedBy ? `<span><strong>Accepted by:</strong> ${escapeHtml(acceptedBy)}</span>` : ""}
+            ${helperCount > 0 ? `<span><strong>Backup helpers:</strong> ${helperCount}</span>` : ""}
             ${distLabel ? `<span><strong>Distance:</strong> ${escapeHtml(distLabel)}</span>` : ""}
             ${inc.people_affected ? `<span><strong>People affected:</strong> ${escapeHtml(inc.people_affected)}</span>` : ""}
             ${inc.gps_accuracy_meters ? `<span><strong>GPS accuracy:</strong> ±${Math.round(inc.gps_accuracy_meters)} m</span>` : ""}
@@ -87,7 +100,16 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
           <div id="search-result-map" class="map-frame map-frame-sm mb-2"></div>
           <div class="flex-wrap">
             ${dirUrl ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer">GET DIRECTIONS (${escapeHtml(mode)})</a>` : ""}
-            ${inc.can_accept ? `<button type="button" class="btn btn-sos btn-sm" id="btn-search-accept">Accept Assignment</button>` : ""}
+            ${acceptedBy
+              ? joinedAsHelper
+                ? `<button type="button" class="btn btn-ghost btn-sm" disabled>Joined as Helper</button>`
+                : alreadyPrimary
+                  ? `<button type="button" class="btn btn-primary btn-sm" disabled>Accepted by You</button>`
+                  : `<button type="button" class="btn btn-sos btn-sm" id="btn-search-helper">HELP — JOIN AS BACKUP</button>`
+              : inc.can_accept
+                ? `<button type="button" class="btn btn-sos btn-sm" id="btn-search-accept">Accept Assignment</button>`
+                : ""
+            }
             ${inc.is_assigned_to_me && inc.assignment ? `<button type="button" class="btn btn-secondary btn-sm" id="btn-search-update">Manage Assignment</button>` : ""}
           </div>
         </div>
@@ -107,6 +129,9 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
 
       document.getElementById("btn-search-accept")?.addEventListener("click", () => {
         onAcceptIncident?.(inc.id, () => lookup(trackingId));
+      });
+      document.getElementById("btn-search-helper")?.addEventListener("click", () => {
+        onJoinHelper?.(inc.id, null);
       });
       document.getElementById("btn-search-update")?.addEventListener("click", () => {
         onUpdateStatus?.(inc.assignment);
