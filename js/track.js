@@ -28,24 +28,16 @@ async function loadIncidentByTrackingId(rawId) {
   const tid = normalizeTrackingId(rawId);
   if (!tid) return;
 
-  const { data: incident, error } = await sb
-    .from("incidents")
-    .select(
-      "id, tracking_id, category, severity, status, is_sos, title, description, latitude, longitude, gps_accuracy_meters, approximate_location, created_at, updated_at"
-    )
-    .eq("tracking_id", tid)
-    .maybeSingle();
+  const { data: tracked, error } = await sb.rpc("track_citizen_incident", {
+    p_tracking_code: tid,
+  });
 
-  if (error || !incident) {
+  if (error || !tracked?.incident) {
     resultEl.innerHTML = `<div class="alert alert-warning">Incident not found or you do not have permission to view it.</div>`;
     return;
   }
-
-  const { data: updates } = await sb
-    .from("incident_updates")
-    .select("id, status_to, message, created_at")
-    .eq("incident_id", incident.id)
-    .order("created_at", { ascending: false });
+  const incident = tracked.incident;
+  const updates = tracked.updates || [];
 
   const hasCoords = isValidCoordinates(Number(incident.latitude), Number(incident.longitude));
   const placeUrl = hasCoords ? buildGoogleMapsPlaceUrl(incident.latitude, incident.longitude) : null;
@@ -71,7 +63,7 @@ async function loadIncidentByTrackingId(rawId) {
       <div id="track-map" class="map-frame map-frame-sm mt-2 mb-3"></div>
       <h3>Status Timeline</h3>
       <ul class="timeline mt-1">
-        ${(updates ?? [])
+        ${updates
           .map(
             (u) => `
           <li class="timeline-item">

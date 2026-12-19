@@ -27,21 +27,30 @@ async function loadCitizenData(userId) {
     sb
       .from("incidents")
       .select(
-        "id, tracking_id, category, severity, status, is_sos, title, approximate_location, created_at, updated_at"
+        "id, tracking_code, category, severity, status, title, address, public_area, created_at, updated_at"
       )
       .eq("reporter_id", userId)
       .order("created_at", { ascending: false })
       .limit(30),
     sb
       .from("notifications")
-      .select("id, title, body, priority, is_read, created_at, metadata")
+      .select("id, title, message, type, is_read, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(15),
   ]);
 
-  const incidents = incRes.data ?? [];
-  const notifications = notifRes.data ?? [];
+  const incidents = (incRes.data ?? []).map((incident) => ({
+    ...incident,
+    tracking_id: incident.tracking_code,
+    is_sos: incident.severity === "critical",
+    approximate_location: incident.address || incident.public_area || "Pokhara Valley",
+  }));
+  const notifications = (notifRes.data ?? []).map((notification) => ({
+    ...notification,
+    body: notification.message,
+    priority: notification.type === "critical" ? "critical" : "normal",
+  }));
 
   document.getElementById("cit-stat-total").textContent = String(incidents.length);
   document.getElementById("cit-stat-open").textContent = String(
