@@ -22,6 +22,7 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
   const form = document.getElementById("volunteer-chat-form");
   const input = document.getElementById("volunteer-chat-input");
   const status = document.getElementById("chat-realtime-status");
+  if (status) status.textContent = "Loading chat history…";
   let channel = null;
   let messagesCache = [];
   let pollTimer = null;
@@ -52,8 +53,10 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
     }
     if (error) {
       messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
+      if (status) status.textContent = "Chat sync error";
       return;
     }
+    if (status) status.textContent = "Live • 3s database sync";
     renderMessages(data || []);
   }
 
@@ -98,7 +101,7 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
       })
       .subscribe((state) => {
         if (status) {
-          status.textContent = state === "SUBSCRIBED" ? "Realtime Connected" : "Reconnecting…";
+          if (state === "SUBSCRIBED") status.textContent = "Live • 3s database sync";
         }
       });
   }
@@ -146,7 +149,7 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
   incidentWrap.classList.toggle("hidden", roomType.value !== "incident");
   await loadMessages();
   subscribe();
-  pollTimer = window.setInterval(loadMessages, 8000);
+  pollTimer = window.setInterval(loadMessages, 3000);
 
   return () => {
     if (channel) sb.removeChannel(channel);

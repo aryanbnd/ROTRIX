@@ -20,6 +20,7 @@ export async function initAdminChat({ incidents = [] }) {
   const form = document.getElementById("admin-chat-form");
   const input = document.getElementById("admin-chat-input");
   const status = document.getElementById("admin-chat-realtime-status");
+  if (status) status.textContent = "Loading chat history…";
   let channel = null;
   let acctUserId = null;
   let profileName = "Administrator";
@@ -62,8 +63,10 @@ export async function initAdminChat({ incidents = [] }) {
     }
     if (error) {
       messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
+      if (status) status.textContent = "Chat sync error";
       return;
     }
+    if (status) status.textContent = "Live • 3s database sync";
     renderMessages(data || []);
   }
 
@@ -111,7 +114,7 @@ export async function initAdminChat({ incidents = [] }) {
         loadMessages();
       })
       .subscribe((state) => {
-        if (status) status.textContent = state === "SUBSCRIBED" ? "Realtime Connected" : "Reconnecting…";
+        if (status && state === "SUBSCRIBED") status.textContent = "Live • 3s database sync";
       });
   }
 
@@ -157,7 +160,7 @@ export async function initAdminChat({ incidents = [] }) {
   incidentWrap.classList.toggle("hidden", roomType.value !== "incident");
   await loadMessages();
   subscribe();
-  pollTimer = window.setInterval(loadMessages, 8000);
+  pollTimer = window.setInterval(loadMessages, 3000);
 
   return () => {
     if (channel) sb.removeChannel(channel);
