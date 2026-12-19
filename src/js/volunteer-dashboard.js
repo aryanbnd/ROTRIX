@@ -275,6 +275,8 @@ function renderAssignments() {
       const dirUrl = hasCoords
         ? buildGoogleMapsDirectionsUrl(inc.latitude, inc.longitude, state.travelMode)
         : null;
+      const responseStatusLabel =
+        a.response_status === "helper" ? "Joined as Helper" : formatStatus(a.response_status);
 
       return `
         <article class="incident-card is-${escapeHtml(inc.severity || "high")}">
@@ -282,7 +284,7 @@ function renderAssignments() {
             <div class="flex-wrap">
               <span class="mono" style="font-weight:700">${escapeHtml(inc.tracking_id || "—")}</span>
               ${inc.is_sos ? `<span class="badge badge-sos">SOS</span>` : ""}
-              <span class="badge ${statusBadgeClass(a.response_status)}">${escapeHtml(formatStatus(a.response_status))}</span>
+              <span class="badge ${a.response_status === "helper" ? "badge-teal" : statusBadgeClass(a.response_status)}">${escapeHtml(responseStatusLabel)}</span>
             </div>
             <span class="text-sm text-muted">Accepted ${escapeHtml(formatTimestamp(a.accepted_at))}</span>
           </div>
@@ -310,6 +312,7 @@ function renderAssignments() {
             ${a.response_status === "responding" ? `<button type="button" class="btn btn-secondary btn-sm" data-status-update="${escapeHtml(a.id)}" data-next-status="arrived">Confirm Arrived at Location</button>` : ""}
             ${["responding", "arrived"].includes(a.response_status) ? `<button type="button" class="btn btn-primary btn-sm" data-status-update="${escapeHtml(a.id)}" data-next-status="completed">Mark Assistance Completed</button>` : ""}
             ${["accepted", "responding"].includes(a.response_status) ? `<button type="button" class="btn btn-danger btn-sm" data-status-update="${escapeHtml(a.id)}" data-next-status="cancelled">Release Assignment</button>` : ""}
+            ${a.response_status === "helper" ? `<button type="button" class="btn btn-danger btn-sm" data-leave-helper="${escapeHtml(a.incident_id)}">Leave as Helper</button>` : ""}
           </div>
         </article>
       `;
@@ -319,13 +322,16 @@ function renderAssignments() {
   container.querySelectorAll("[data-status-update]").forEach((btn) => {
     btn.addEventListener("click", () => updateAssignmentStatus(btn.dataset.statusUpdate, btn.dataset.nextStatus, btn));
   });
+  container.querySelectorAll("[data-leave-helper]").forEach((btn) => {
+    btn.addEventListener("click", () => leaveAsHelper(btn.dataset.leaveHelper, btn));
+  });
 }
 
 async function loadData() {
   const sb = getSupabase();
   if (!sb) return;
 
-  const [incRes, assignRes] = await Promise.all([
+  const [incRes, assignRes, helperRes] = await Promise.all([
     sb
       .from("incidents")
       .select(
@@ -342,6 +348,14 @@ async function loadData() {
       .eq("volunteer_id", state.acct.user.id)
       .neq("status", "cancelled")
       .order("accepted_at", { ascending: false }),
+    sb
+      .from("incident_helpers")
+      .select(
+        "id, incident_id, status, joined_at, updated_at, incidents(id, tracking_code, category, severity, status, latitude, longitude, address, public_area)"
+      )
+      .eq("volunteer_id", state.acct.user.id)
+      .eq("status", "joined")
+      .order("joined_at", { ascending: false }),
   ]);
 
   if (!incRes.error) {
@@ -393,11 +407,47 @@ async function loadData() {
         } : {},
       };
     });
+
+    const helperAssignments = (helperRes.data || []).map((helper) => {
+      const inc = helper.incidents;
+      return {
+        id: `helper-${helper.id}`,
+        helper_id: helper.id,
+        incident_id: helper.incident_id,
+        response_status: "helper",
+        accepted_at: helper.joined_at,
+        is_helper: true,
+        incidents: inc ? {
+          ...inc,
+          tracking_id: inc.tracking_code,
+          is_sos: inc.severity === "critical",
+          approximate_location: inc.address || inc.public_area || "Pokhara Valley",
+        } : {},
+      };
+    });
+    state.assignments = [...state.assignments, ...helperAssignments];
   }
 
   renderStats();
   renderAvailableIncidents();
   renderAssignments();
+}
+
+async function leaveAsHelper(incidentId, btn) {
+  setButtonLoading(btn, true, "Leaving…");
+  try {
+    const sb = getSupabase();
+    const { error } = await sb.rpc("leave_emergency_helper", {
+      p_incident_id: incidentId,
+    });
+    if (error) throw error;
+    showToast("Helper status released", "You are no longer joined as backup.", "success");
+    await loadData();
+  } catch (err) {
+    showToast("Could not leave backup", err.message, "error");
+  } finally {
+    setButtonLoading(btn, false);
+  }
 }
 
 async function joinAsHelper(incidentId, btn) {
