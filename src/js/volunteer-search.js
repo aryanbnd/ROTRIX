@@ -59,14 +59,7 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
         ? buildGoogleMapsDirectionsUrl(inc.latitude, inc.longitude, mode)
         : null;
       const distLabel = formatApproxDistance(inc.approx_distance_km);
-      let photoUrl = null;
-      const { data: mediaRows } = await sb
-        .from("incident_media")
-        .select("public_url")
-        .eq("incident_id", inc.id)
-        .order("created_at", { ascending: false })
-        .limit(1);
-      if (mediaRows?.[0]?.public_url) photoUrl = mediaRows[0].public_url;
+      let photoUrl = inc.photo_url || null;
       const acceptedBy = responseState.accepted
         ? responseState.primary_name || "A volunteer"
         : null;

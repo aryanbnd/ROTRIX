@@ -23,34 +23,44 @@ async function loadCitizenData(userId) {
   const sb = getSupabase();
   if (!sb) return;
 
-  const [incRes, notifRes] = await Promise.all([
-    sb
-      .from("incidents")
-      .select(
-        "id, tracking_code, category, severity, status, title, description, latitude, longitude, address, public_area, contact_phone, created_at, updated_at"
-      )
-      .eq("reporter_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(30),
-    sb
-      .from("notifications")
-      .select("id, title, message, type, is_read, created_at")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(15),
-  ]);
+  const { data: snapshot, error: snapshotError } = await sb.rpc("get_citizen_incident_details");
+  let incidents = [];
+  let notifications = [];
 
-  const incidents = (incRes.data ?? []).map((incident) => ({
+  if (!snapshotError && snapshot) {
+    incidents = snapshot.incidents || [];
+    notifications = (snapshot.notifications || []).map((notification) => ({
+      ...notification,
+      body: notification.body || notification.message,
+      priority: notification.type === "critical" ? "critical" : "normal",
+    }));
+  } else {
+    const [incRes, notifRes] = await Promise.all([
+      sb
+        .from("incidents")
+        .select("id, tracking_code, category, severity, status, title, description, latitude, longitude, address, public_area, contact_phone, created_at, updated_at")
+        .eq("reporter_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(30),
+      sb
+        .from("notifications")
+        .select("id, title, message, type, is_read, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(15),
+    ]);
+    incidents = (incRes.data || []).map((incident) => ({
     ...incident,
     tracking_id: incident.tracking_code,
     is_sos: incident.severity === "critical",
     approximate_location: incident.address || incident.public_area || "Pokhara Valley",
-  }));
-  const notifications = (notifRes.data ?? []).map((notification) => ({
-    ...notification,
-    body: notification.message,
-    priority: notification.type === "critical" ? "critical" : "normal",
-  }));
+    }));
+    notifications = (notifRes.data || []).map((notification) => ({
+      ...notification,
+      body: notification.message,
+      priority: notification.type === "critical" ? "critical" : "normal",
+    }));
+  }
 
   const incidentIds = incidents.map((incident) => incident.id);
   let photoByIncident = new Map();
@@ -93,6 +103,7 @@ async function loadCitizenData(userId) {
               <span class="text-sm text-muted">${escapeHtml(formatRelativeTime(inc.created_at))}</span>
             </div>
             <h3 class="mt-1">${escapeHtml(formatCategory(inc.category))}</h3>
+            ${inc.title ? `<p class="text-sm mb-1"><strong>Title:</strong> ${escapeHtml(inc.title)}</p>` : ""}
             <p class="text-sm mb-1">${escapeHtml(inc.approximate_location)}</p>
             ${inc.description ? `<p class="text-sm mb-1">${escapeHtml(inc.description)}</p>` : ""}
             ${inc.latitude && inc.longitude ? `<p class="text-sm mb-1"><strong>Coordinates:</strong> ${Number(inc.latitude).toFixed(5)}, ${Number(inc.longitude).toFixed(5)}</p>` : ""}
