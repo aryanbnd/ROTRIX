@@ -13,7 +13,7 @@ During local emergencies, citizens need a faster way to share accurate location 
 
 ## Solution
 
-RESCUE MAP provides citizen SOS reporting, Supabase authentication and database services, volunteer verification, Realtime notifications, incident tracking, and navigation to reported locations. It is focused on Pokhara, Nepal and includes safeguards for role-based access.
+RESCUE MAP provides citizen SOS reporting, Supabase authentication and database services, volunteer verification, Realtime notifications, incident tracking, and navigation to reported locations. It is focused on Pokhara, Nepal.
 
 ## Project Structure
 
@@ -24,6 +24,13 @@ RESCUE MAP provides citizen SOS reporting, Supabase authentication and database 
 - `package.json` — local run scripts
 - `LICENSE` — MIT license
 
+## Setup and Run
+
+1. Apply the migrations in `supabase/migrations/` in numbered order.
+2. Deploy the Edge Functions in `supabase/functions/`.
+3. Configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `js/config.js`.
+4. Run locally with `npm start`.
+5. Open `http://localhost:5500/`.
 
 **RESCUE MAP — When Every Second Matters.**
 
@@ -63,3 +70,11 @@ Real-backend emergency coordination platform built with HTML5, CSS3, ES Modules,
 18. Denied/unavailable GPS displays warning, manual pin selection, coordinate inputs, and phone links.
 19. Without `GOOGLE_MAPS_API_KEY`, fallback UI shows coordinates and working external Google Maps links.
 20. All Supabase, optional Gemini AI triage, reporting, tracking, and GitHub Pages flows work together.
+
+### **Project Vision**
+
+Our vision is to use artificial intelligence and modern technology to improve emergency communication, strengthen community support and help connect people with assistance when every second matters.
+
+**Important Disclaimer:** RESCUE MAP is an emergency coordination prototype, not an official emergency dispatch service. Submitting an SOS does not guarantee that an ambulance, police officer or volunteer has been dispatched. In life-threatening situations, contact official emergency services directly.
+
+**RESCUE MAP – When Every Second Matters.**
