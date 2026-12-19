@@ -25,30 +25,19 @@ async function loadAdminDashboard() {
   const sb = getSupabase();
   if (!sb) return;
 
-  const [volRes, profileRes, incRes, auditRes] = await Promise.all([
-    sb
-      .from("volunteer_profiles")
-      .select("user_id, skills, experience_summary, availability, service_area, verification_status, verified, created_at")
-      .order("created_at", { ascending: false }),
-    sb
-      .from("profiles")
-      .select("id, full_name, email, phone"),
-    sb
-      .from("incidents")
-      .select("id, tracking_code, title, description, category, severity, latitude, longitude, address, public_area, status, is_demo, created_at")
-      .order("created_at", { ascending: false })
-      .limit(80),
-    sb
-      .from("audit_logs")
-      .select("id, actor_id, action, target_type, details, created_at")
-      .order("created_at", { ascending: false })
-      .limit(40),
-  ]);
+  const { data, error } = await sb.rpc("admin_dashboard_snapshot");
+  if (error) {
+    showToast("Admin data load failed", error.message, "error", 8000);
+    return;
+  }
 
-  const profileById = new Map((profileRes.data ?? []).map((p) => [p.id, p]));
-  const volunteers = (volRes.data ?? []).map((v) => ({
+  const volunteers = (data?.volunteers ?? []).map((v) => ({
     id: v.user_id,
-    profiles: profileById.get(v.user_id) || {},
+    profiles: {
+      full_name: v.full_name,
+      email: v.email,
+      phone: v.phone,
+    },
     approval_status: v.verified
       ? "approved"
       : v.verification_status === "rejected"
@@ -61,13 +50,13 @@ async function loadAdminDashboard() {
     service_area_label: v.service_area || "Pokhara",
     response_radius_km: 15,
   }));
-  const incidents = (incRes.data ?? []).map((i) => ({
+  const incidents = (data?.incidents ?? []).map((i) => ({
     ...i,
-    tracking_id: i.tracking_code,
-    is_sos: i.severity === "critical",
+    tracking_id: i.tracking_code || i.tracking_id,
+    is_sos: i.is_sos || i.severity === "critical",
     approximate_location: i.address || i.public_area || "Pokhara Valley",
   }));
-  const logs = (auditRes.data ?? []).map((l) => ({
+  const logs = (data?.logs ?? []).map((l) => ({
     ...l,
     actor_role: "admin",
     entity_type: l.target_type,

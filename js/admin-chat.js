@@ -45,33 +45,9 @@ export async function initAdminChat({ incidents = [] }) {
 
   async function loadMessages() {
     const incidentId = currentIncidentId();
-    let { data, error } = await sb.rpc("admin_get_chat_history", {
+    const { data, error } = await sb.rpc("admin_get_chat_history", {
       p_incident_id: incidentId,
     });
-    if (error) {
-      const fallback = await sb
-        .from("volunteer_chat_messages")
-        .select("id, incident_id, sender_id, body, created_at")
-        .order("created_at", { ascending: true })
-        .limit(500);
-      data = fallback.data || [];
-      error = fallback.error;
-      if (!error && data.length > 0) {
-        const senderIds = [...new Set(data.map((m) => m.sender_id).filter(Boolean))];
-        const profileResult = await sb
-          .from("profiles")
-          .select("id, full_name, role")
-          .in("id", senderIds);
-        const profileById = new Map((profileResult.data || []).map((p) => [p.id, p]));
-        data = data
-          .filter((m) => incidentId ? m.incident_id === incidentId : m.incident_id === null)
-          .map((m) => ({
-            ...m,
-            sender_name: profileById.get(m.sender_id)?.full_name || "Volunteer",
-            sender_role: profileById.get(m.sender_id)?.role || "volunteer",
-          }));
-      }
-    }
     if (error) {
       messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
       if (status) status.textContent = "Chat sync error";
