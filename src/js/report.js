@@ -161,8 +161,12 @@ async function submitReport(e) {
     const trackingId = result?.tracking_id;
     if (!trackingId) throw new Error("Report was submitted but no tracking ID was returned.");
 
-    showToast("Report submitted", `Tracking ID: ${trackingId}`, "success", 8000);
-    window.location.href = `./track.html?id=${encodeURIComponent(trackingId)}`;
+    document.getElementById("report-form")?.classList.add("hidden");
+    const success = document.getElementById("report-success");
+    if (success) success.classList.remove("hidden");
+    const trackingSlot = document.getElementById("report-success-tracking");
+    if (trackingSlot) trackingSlot.textContent = trackingId;
+    success?.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     showToast("Submission failed", err.message, "error");
   } finally {
@@ -208,6 +212,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("btn-rep-gps")?.addEventListener("click", captureReportGps);
   document.getElementById("btn-ai-triage")?.addEventListener("click", runAiTriage);
   document.getElementById("report-form")?.addEventListener("submit", submitReport);
+  document.getElementById("btn-submit-another-report")?.addEventListener("click", () => {
+    const form = document.getElementById("report-form");
+    const success = document.getElementById("report-success");
+    form?.reset();
+    success?.classList.add("hidden");
+    form?.classList.remove("hidden");
+    form?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
 
   // Sync manual lat/lng edits
   ["rep-lat", "rep-lng"].forEach((id) => {

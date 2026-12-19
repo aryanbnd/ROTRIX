@@ -132,6 +132,23 @@
       <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-report">Submit Emergency Report</button>
     </form>
 
+    <section id="report-success" class="card hidden" style="text-align:center;padding:2.25rem 1.5rem">
+      <span class="badge badge-ok mb-1">Report Received</span>
+      <h1 style="margin-bottom:0.75rem">Thank you for sending your report</h1>
+      <p class="text-muted" style="max-width:620px;margin:0 auto 1rem">
+        We received your emergency report and will contact you as soon as possible.
+        If the situation is life-threatening or worsening, call the relevant emergency service directly.
+      </p>
+      <div class="tracking-hero-box mb-2" style="max-width:420px;margin-left:auto;margin-right:auto">
+        <span class="text-sm text-muted">Your report reference</span>
+        <div id="report-success-tracking" class="mono" style="font-size:1.25rem;font-weight:700"></div>
+      </div>
+      <div class="flex-wrap" style="justify-content:center">
+        <button type="button" class="btn btn-primary" id="btn-submit-another-report">Submit Another Report</button>
+        <a href="./dashboard.html" class="btn btn-secondary">Return to Dashboard</a>
+      </div>
+    </section>
+
     <div class="card mt-3">
       <h3>Direct Emergency Hotlines</h3>
       <div data-hotlines-slot></div>
