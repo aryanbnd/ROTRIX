@@ -31,13 +31,51 @@ async function loadIncidentByTrackingId(rawId) {
   const { data: tracked, error } = await sb.rpc("track_citizen_incident", {
     p_tracking_code: tid,
   });
+  let incident = null;
+  let updates = [];
 
   if (error || !tracked?.incident) {
-    resultEl.innerHTML = `<div class="alert alert-warning">Incident not found or you do not have permission to view it.</div>`;
-    return;
+    const { data: incidentRows, error: directError } = await sb
+      .from("incidents")
+      .select("id, tracking_code, reporter_id, category, severity, status, title, description, latitude, longitude, address, public_area, contact_phone, created_at, updated_at")
+      .eq("tracking_code", tid)
+      .maybeSingle();
+    if (directError || !incidentRows) {
+      resultEl.innerHTML = `<div class="alert alert-warning">Incident not found or you do not have permission to view it.</div>`;
+      return;
+    }
+    const directIncident = incidentRows;
+    const updatesResult = await sb
+      .from("incident_updates")
+      .select("id, status, message, created_at")
+      .eq("incident_id", directIncident.id)
+      .order("created_at", { ascending: false });
+    const { data: user } = await sb.auth.getUser();
+    if (directIncident.reporter_id && directIncident.reporter_id !== user?.user?.id) {
+      resultEl.innerHTML = `<div class="alert alert-warning">Incident not found or you do not have permission to view it.</div>`;
+      return;
+    }
+    incident = {
+      ...directIncident,
+      tracking_id: directIncident.tracking_code,
+      is_sos: directIncident.severity === "critical",
+      approximate_location: directIncident.address || directIncident.public_area || "Pokhara Valley",
+    };
+    updates = (updatesResult.data || []).map((update) => ({
+      ...update,
+      status_to: update.status,
+    }));
+    const mediaResult = await sb
+      .from("incident_media")
+      .select("public_url")
+      .eq("incident_id", directIncident.id)
+      .order("created_at", { ascending: false })
+      .limit(1);
+    incident.photo_url = mediaResult.data?.[0]?.public_url || null;
+  } else {
+    incident = tracked.incident;
+    updates = tracked.updates || [];
   }
-  const incident = tracked.incident;
-  const updates = tracked.updates || [];
   let photoUrl = null;
   photoUrl = incident.photo_url || null;
 
@@ -59,7 +97,10 @@ async function loadIncidentByTrackingId(rawId) {
       <p>${escapeHtml(incident.description || "")}</p>
       ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Emergency report photo" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid rgba(148,163,184,0.18);margin-bottom:1rem">` : ""}
       <div class="incident-meta">
+        ${incident.title ? `<span><strong>Title:</strong> ${escapeHtml(incident.title)}</span>` : ""}
         <span><strong>Location:</strong> ${escapeHtml(incident.approximate_location)}</span>
+        ${incident.latitude && incident.longitude ? `<span><strong>Coordinates:</strong> ${Number(incident.latitude).toFixed(5)}, ${Number(incident.longitude).toFixed(5)}</span>` : ""}
+        ${incident.contact_phone ? `<span><strong>Phone:</strong> <a href="tel:${escapeHtml(incident.contact_phone)}">${escapeHtml(incident.contact_phone)}</a></span>` : ""}
         ${incident.gps_accuracy_meters ? `<span><strong>GPS accuracy:</strong> ±${Math.round(incident.gps_accuracy_meters)} m</span>` : ""}
         ${placeUrl ? `<a href="${escapeHtml(placeUrl)}" target="_blank" rel="noopener noreferrer">View Pin in Google Maps</a>` : ""}
       </div>

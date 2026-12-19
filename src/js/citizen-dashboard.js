@@ -27,7 +27,7 @@ async function loadCitizenData(userId) {
     sb
       .from("incidents")
       .select(
-        "id, tracking_code, category, severity, status, title, address, public_area, created_at, updated_at"
+        "id, tracking_code, category, severity, status, title, description, latitude, longitude, address, public_area, contact_phone, created_at, updated_at"
       )
       .eq("reporter_id", userId)
       .order("created_at", { ascending: false })
@@ -51,6 +51,19 @@ async function loadCitizenData(userId) {
     body: notification.message,
     priority: notification.type === "critical" ? "critical" : "normal",
   }));
+
+  const incidentIds = incidents.map((incident) => incident.id);
+  let photoByIncident = new Map();
+  if (incidentIds.length > 0) {
+    const { data: mediaRows } = await sb
+      .from("incident_media")
+      .select("incident_id, public_url")
+      .in("incident_id", incidentIds)
+      .order("created_at", { ascending: false });
+    photoByIncident = new Map(
+      (mediaRows || []).map((media) => [media.incident_id, media.public_url])
+    );
+  }
 
   document.getElementById("cit-stat-total").textContent = String(incidents.length);
   document.getElementById("cit-stat-open").textContent = String(
@@ -81,6 +94,10 @@ async function loadCitizenData(userId) {
             </div>
             <h3 class="mt-1">${escapeHtml(formatCategory(inc.category))}</h3>
             <p class="text-sm mb-1">${escapeHtml(inc.approximate_location)}</p>
+            ${inc.description ? `<p class="text-sm mb-1">${escapeHtml(inc.description)}</p>` : ""}
+            ${inc.latitude && inc.longitude ? `<p class="text-sm mb-1"><strong>Coordinates:</strong> ${Number(inc.latitude).toFixed(5)}, ${Number(inc.longitude).toFixed(5)}</p>` : ""}
+            ${inc.contact_phone ? `<p class="text-sm mb-1"><strong>Phone:</strong> <a href="tel:${escapeHtml(inc.contact_phone)}">${escapeHtml(inc.contact_phone)}</a></p>` : ""}
+            ${photoByIncident.get(inc.id) ? `<img src="${escapeHtml(photoByIncident.get(inc.id))}" alt="Report photo" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:0.75rem">` : ""}
             <div class="flex-between">
               <span class="text-sm text-muted">Reported ${escapeHtml(formatTimestamp(inc.created_at))}</span>
               <a class="btn btn-secondary btn-sm" href="./track.html?id=${encodeURIComponent(inc.tracking_id)}">Track Incident</a>

@@ -181,16 +181,20 @@ async function submitReport(e) {
           contentType: file.type,
         });
       if (uploadError) {
-        throw new Error(`The report was submitted, but the photo could not be uploaded: ${uploadError.message}`);
+        showToast("Photo upload skipped", uploadError.message || "The report was still submitted.", "warn", 8000);
+      } else {
+        const publicUrl = sb.storage.from("incident-media").getPublicUrl(storagePath).data.publicUrl;
+        const { error: mediaError } = await sb.rpc("attach_incident_media", {
+          p_incident_id: result.incident_id,
+          p_storage_path: storagePath,
+          p_public_url: publicUrl,
+          p_mime_type: file.type,
+          p_original_name: file.name,
+        });
+        if (mediaError) {
+          showToast("Photo uploaded", "The photo was uploaded but could not be linked to the report.", "warn", 8000);
+        }
       }
-      const publicUrl = sb.storage.from("incident-media").getPublicUrl(storagePath).data.publicUrl;
-      await sb.rpc("attach_incident_media", {
-        p_incident_id: result.incident_id,
-        p_storage_path: storagePath,
-        p_public_url: publicUrl,
-        p_mime_type: file.type,
-        p_original_name: file.name,
-      });
     }
 
     document.getElementById("report-form")?.classList.add("hidden");
