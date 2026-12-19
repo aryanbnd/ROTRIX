@@ -34,7 +34,10 @@ export async function signUpCitizen({ fullName, email, password, phone }) {
 
   // Save phone if session is immediately available (no email confirmation wait)
   if (data.session && phone?.trim()) {
-    await sb.from("profiles").update({ phone: phone.trim(), full_name: fullName.trim() }).eq("id", data.user.id);
+    await sb
+      .from("profiles")
+      .update({ phone: phone.trim(), full_name: fullName.trim() })
+      .eq("id", data.user.id);
   }
   return data;
 }

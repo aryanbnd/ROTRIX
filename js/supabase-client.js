@@ -61,7 +61,7 @@ export async function getAuthorizedAccount() {
 
   const { data: profile, error: profErr } = await sb
     .from("profiles")
-    .select("id, full_name, email, phone, role, preferred_language, created_at")
+    .select("id, full_name, email, phone, role, created_at")
     .eq("id", user.id)
     .maybeSingle();
 

@@ -18,8 +18,10 @@ export const CONFIG = Object.freeze({
   REGION_LABEL: "Pokhara, Nepal",
 
   // Replace with your Supabase project URL and publishable/anon key:
-  SUPABASE_URL: overrides.SUPABASE_URL ?? "YOUR_SUPABASE_URL",
-  SUPABASE_ANON_KEY: overrides.SUPABASE_ANON_KEY ?? "YOUR_SUPABASE_ANON_KEY",
+  SUPABASE_URL: overrides.SUPABASE_URL ?? "https://jijeeltncrujrinrtqdz.supabase.co",
+  SUPABASE_ANON_KEY:
+    overrides.SUPABASE_ANON_KEY ??
+    "sb_publishable_LkDYDyOqU5PpIXJt6OMVPw_1XeHM8wO",
 
   // Optional browser-restricted Google Maps JavaScript API key:
   // If unset, external Google Maps Directions URLs STILL work seamlessly!

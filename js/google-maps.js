@@ -130,20 +130,26 @@ export function renderMapFallback(container, opts = {}) {
   const hasCoords = isValidCoordinates(Number(opts.lat), Number(opts.lng));
   const dirUrl = hasCoords ? buildGoogleMapsDirectionsUrl(opts.lat, opts.lng, opts.travelMode || "driving") : null;
   const viewUrl = hasCoords ? buildGoogleMapsPlaceUrl(opts.lat, opts.lng) : null;
+  const lat = hasCoords ? Number(opts.lat) : CONFIG.DEFAULT_CENTER.lat;
+  const lng = hasCoords ? Number(opts.lng) : CONFIG.DEFAULT_CENTER.lng;
+  const bbox = `${(lng - 0.055).toFixed(5)},${(lat - 0.035).toFixed(5)},${(lng + 0.055).toFixed(5)},${(lat + 0.035).toFixed(5)}`;
+  const osmEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(bbox)}&layer=mapnik&marker=${encodeURIComponent(`${lat},${lng}`)}`;
 
   container.innerHTML = `
-    <div class="map-fallback">
-      <div class="badge badge-blue">${hasCoords ? "Coordinates Captured" : "Interactive Map Optional"}</div>
-      <h3>${escapeHtml(opts.title || "Google Maps Interactive Preview")}</h3>
-      ${
-        hasCoords
-          ? `<p class="mono">Lat: ${Number(opts.lat).toFixed(5)} &bull; Lng: ${Number(opts.lng).toFixed(5)}</p>`
-          : `<p>${escapeHtml(opts.message || "Configure GOOGLE_MAPS_API_KEY in js/config.js to render the embedded interactive map. External Google Maps links remain fully operational.")}</p>`
-      }
-      <div class="flex-wrap" style="justify-content:center">
-        ${dirUrl ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer">Open Google Maps Directions</a>` : ""}
-        ${viewUrl ? `<a class="btn btn-secondary btn-sm" href="${escapeHtml(viewUrl)}" target="_blank" rel="noopener noreferrer">View Pin in Google Maps</a>` : ""}
-      </div>
+    <div class="map-fallback" style="padding:0">
+      <iframe
+        title="${escapeHtml(opts.title || "Pokhara map")}"
+        src="${escapeHtml(osmEmbedUrl)}"
+        style="width:100%;height:100%;border:0"
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        allowfullscreen
+      ></iframe>
+      ${dirUrl || viewUrl ? `
+        <div class="flex-wrap" style="position:absolute;right:0.75rem;bottom:0.75rem;z-index:2">
+          ${dirUrl ? `<a class="btn btn-primary btn-sm" href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer">Directions</a>` : ""}
+        </div>
+      ` : ""}
     </div>
   `;
 }
