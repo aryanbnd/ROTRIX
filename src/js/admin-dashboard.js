@@ -189,6 +189,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
-  await initAdminChat();
   await loadAdminDashboard();
+  void initAdminChat();
 });

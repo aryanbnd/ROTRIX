@@ -1,7 +1,7 @@
 import { getSupabase } from "./supabase-client.js";
 import { escapeHtml, formatTimestamp, showToast } from "./utils.js";
 
-export async function initAdminChat({ incidents = [] }) {
+export async function initAdminChat({ incidents = [] } = {}) {
   const sb = getSupabase();
   if (!sb) return;
   if (incidents.length === 0) {
