@@ -29,7 +29,7 @@ async function loadAdminDashboard() {
   let snapshot = error ? null : (Array.isArray(data) ? data[0] : data);
 
   if (error || !snapshot) {
-    const [volResult, profileResult, incidentResult, logResult] = await Promise.all([
+    const [volResult, profileResult, incidentResult, logResult, citizenLocationResult] = await Promise.all([
       sb
         .from("volunteer_profiles")
         .select("user_id, skills, experience_summary, availability, availability_status, notification_enabled, service_area, verification_status, verified, created_at")
@@ -47,6 +47,11 @@ async function loadAdminDashboard() {
         .select("id, action, target_type, details, created_at")
         .order("created_at", { ascending: false })
         .limit(40),
+      sb
+        .from("citizen_live_locations")
+        .select("user_id, incident_id, latitude, longitude, accuracy_meters, updated_at")
+        .eq("sharing_enabled", true)
+        .order("updated_at", { ascending: false }),
     ]);
     const profileById = new Map((profileResult.data || []).map((profile) => [profile.id, profile]));
     snapshot = {
@@ -57,6 +62,10 @@ async function loadAdminDashboard() {
         full_name: profileById.get(volunteer.user_id)?.full_name || "Applicant",
         email: profileById.get(volunteer.user_id)?.email || "",
         phone: profileById.get(volunteer.user_id)?.phone || null,
+      })),
+      citizen_locations: (citizenLocationResult.data || []).map((location) => ({
+        ...location,
+        full_name: profileById.get(location.user_id)?.full_name || "Citizen",
       })),
       incidents: (incidentResult.data || []).map((incident) => ({
         ...incident,
@@ -102,6 +111,24 @@ async function loadAdminDashboard() {
     actor_role: "admin",
     entity_type: l.target_type,
   }));
+
+  const liveList = document.getElementById("admin-live-tracking-list");
+  if (liveList) {
+    const citizenLocations = snapshot.citizen_locations || [];
+    const volunteerLocations = volunteers.filter((volunteer) =>
+      isValidCoordinates(Number(volunteer.latitude), Number(volunteer.longitude))
+    );
+    const rows = [];
+    citizenLocations.forEach((location) => {
+      rows.push(`<strong>Citizen:</strong> ${escapeHtml(location.full_name || "Citizen")} — ${location.tracking_code ? escapeHtml(location.tracking_code) : "Active report"} — ${Number(location.latitude).toFixed(5)}, ${Number(location.longitude).toFixed(5)}`);
+    });
+    volunteerLocations.forEach((volunteer) => {
+      rows.push(`<strong>Volunteer:</strong> ${escapeHtml(volunteer.full_name || volunteer.profiles?.full_name || "Volunteer")} — ${escapeHtml(volunteer.availability_status.toUpperCase())} — ${Number(volunteer.latitude).toFixed(5)}, ${Number(volunteer.longitude).toFixed(5)}`);
+    });
+    liveList.innerHTML = rows.length > 0
+      ? rows.join("<br>")
+      : "No live locations are currently shared.";
+  }
 
   document.getElementById("adm-stat-pending").textContent = String(
     volunteers.filter((v) => v.approval_status === "pending").length
@@ -219,6 +246,38 @@ async function loadAdminDashboard() {
   if (_mapCtrl) {
     _mapCtrl.clearMarkers();
     incidents.forEach((inc) => _mapCtrl.addIncidentMarker({ ...inc, allowDirections: true }));
+    (snapshot.citizen_locations || []).forEach((location) => {
+      if (isValidCoordinates(Number(location.latitude), Number(location.longitude))) {
+        _mapCtrl.addIncidentMarker({
+          id: location.incident_id,
+          tracking_id: location.tracking_code,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          category: "citizen live location",
+          severity: "critical",
+          status: "live",
+          approximate_location: location.full_name,
+          is_sos: false,
+          allowDirections: true,
+        });
+      }
+    });
+    (snapshot.volunteers || []).forEach((volunteer) => {
+      if (isValidCoordinates(Number(volunteer.latitude), Number(volunteer.longitude))) {
+        _mapCtrl.addIncidentMarker({
+          id: volunteer.user_id,
+          tracking_id: volunteer.full_name,
+          latitude: volunteer.latitude,
+          longitude: volunteer.longitude,
+          category: "volunteer live location",
+          severity: "high",
+          status: volunteer.availability_status,
+          approximate_location: volunteer.full_name,
+          is_sos: false,
+          allowDirections: true,
+        });
+      }
+    });
   }
 
   // Audit logs

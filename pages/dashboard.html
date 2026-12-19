@@ -51,6 +51,20 @@
       <div class="stat-card"><div class="stat-label">Unread Updates</div><div class="stat-value" style="color:var(--accent-blue)" id="cit-stat-unread">0</div></div>
     </div>
 
+    <section class="card mb-3" aria-label="Citizen live location sharing">
+      <div class="flex-between">
+        <div>
+          <h3 style="margin:0">Share My Live Location</h3>
+          <p class="text-sm text-muted mb-0">Only enabled while you choose it. The admin and an accepted/backup volunteer may view your location for an active incident.</p>
+        </div>
+        <label class="toggle-pill" for="toggle-citizen-live-location">
+          <input type="checkbox" id="toggle-citizen-live-location">
+          <span>LIVE LOCATION</span>
+        </label>
+      </div>
+      <div id="citizen-live-location-status" class="text-sm text-muted mt-1">Location sharing is OFF.</div>
+    </section>
+
     <div class="dashboard-grid">
       <section class="stack">
         <div class="flex-between">
