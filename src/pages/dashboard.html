@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Citizen Dashboard — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/sos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Citizen Dashboard</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Citizen navigation">
+        <a class="nav-link active" href="./dashboard.html">Dashboard</a>
+        <a class="nav-link" href="./sos.html">SOS</a>
+        <a class="nav-link" href="./report.html">Report Emergency</a>
+        <a class="nav-link" href="./track.html">Track Incident</a>
+      </nav>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-cit-signout">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-section">
+    <div id="config-warning-slot"></div>
+
+    <div class="page-header">
+      <div>
+        <span class="badge badge-teal mb-1">Citizen Account</span>
+        <h1>Welcome, <span id="cit-greeting">Citizen</span></h1>
+        <p class="mb-0">Trigger an instant GPS SOS, report an emergency, or track live responder updates.</p>
+      </div>
+      <div class="flex-wrap">
+        <a href="./sos.html" class="sos-trigger-btn" style="min-height:56px;padding:0.75rem 1.5rem;font-size:1.05rem">
+          SOS Emergency
+        </a>
+        <a href="./report.html" class="btn btn-primary btn-lg">Report Emergency</a>
+      </div>
+    </div>
+
+    <div class="stats-grid mb-3">
+      <div class="stat-card"><div class="stat-label">Total Reports</div><div class="stat-value" id="cit-stat-total">0</div></div>
+      <div class="stat-card"><div class="stat-label">Open Requests</div><div class="stat-value" id="cit-stat-open">0</div></div>
+      <div class="stat-card"><div class="stat-label">SOS Alerts</div><div class="stat-value" style="color:var(--sos-coral)" id="cit-stat-sos">0</div></div>
+      <div class="stat-card"><div class="stat-label">Unread Updates</div><div class="stat-value" style="color:var(--accent-blue)" id="cit-stat-unread">0</div></div>
+    </div>
+
+    <div class="dashboard-grid">
+      <section class="stack">
+        <div class="flex-between">
+          <h2 style="margin:0">My Emergency Reports</h2>
+          <a href="./track.html" class="btn btn-ghost btn-sm">Track by ID</a>
+        </div>
+        <div id="citizen-incidents-list" class="stack">
+          <div class="empty-state">Loading your reports…</div>
+        </div>
+      </section>
+
+      <aside class="stack">
+        <section class="card">
+          <div class="flex-between mb-1">
+            <h3 style="margin:0">Live Notifications</h3>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-cit-mark-read">Mark all read</button>
+          </div>
+          <div id="citizen-notifications-list" class="stack">
+            <div class="empty-state">Loading notifications…</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3>Official Emergency Numbers</h3>
+          <p class="text-sm">Always call emergency services directly if you are in immediate danger.</p>
+          <div data-hotlines-slot></div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <a href="./sos.html" class="sos-fab" aria-label="Emergency SOS">SOS</a>
+
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a class="mobile-nav-item active" href="./dashboard.html">Home</a>
+    <a class="mobile-nav-item" href="./report.html">Report</a>
+    <a class="mobile-nav-sos" href="./sos.html" aria-label="Emergency SOS">SOS</a>
+    <a class="mobile-nav-item" href="./track.html">Track</a>
+    <a class="mobile-nav-item" href="../index.html">Portal</a>
+  </nav>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module" src="../js/citizen-dashboard.js"></script>
+</body>
+</html>

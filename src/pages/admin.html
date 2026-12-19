@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Console — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Admin Console</span></span>
+      </a>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-admin-refresh">Refresh</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-admin-signout">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-section">
+    <div id="config-warning-slot"></div>
+
+    <div class="page-header">
+      <div>
+        <span class="badge badge-critical mb-1">Administrator Verified</span>
+        <h1>Operations Console — <span id="admin-name">Admin</span></h1>
+        <p class="mb-0">Review volunteer applications, monitor active SOS alerts &amp; incidents, and inspect audit logs.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid mb-3">
+      <div class="stat-card"><div class="stat-label">Pending Volunteers</div><div class="stat-value" style="color:var(--status-warn)" id="adm-stat-pending">0</div></div>
+      <div class="stat-card"><div class="stat-label">Approved Volunteers</div><div class="stat-value" style="color:var(--status-ok)" id="adm-stat-approved">0</div></div>
+      <div class="stat-card"><div class="stat-label">Open Incidents</div><div class="stat-value" id="adm-stat-open">0</div></div>
+      <div class="stat-card"><div class="stat-label">Active SOS</div><div class="stat-value" style="color:var(--sos-coral)" id="adm-stat-sos">0</div></div>
+    </div>
+
+    <section class="card mb-3">
+      <h3>Live Incidents Map</h3>
+      <div id="admin-map" class="map-frame"></div>
+    </section>
+
+    <section class="card mb-3">
+      <h3>Volunteer Verification Queue</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Applicant</th>
+              <th>Organization &amp; Skills</th>
+              <th>Service Area</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="admin-volunteers-tbody">
+            <tr><td colspan="5" class="text-muted">Loading volunteer applications…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card mb-3">
+      <h3>All Incidents</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Tracking ID</th>
+              <th>Category</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Location</th>
+            </tr>
+          </thead>
+          <tbody id="admin-incidents-tbody">
+            <tr><td colspan="5" class="text-muted">Loading incidents…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Security &amp; Action Audit Log</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Actor Role</th>
+              <th>Action</th>
+              <th>Entity</th>
+            </tr>
+          </thead>
+          <tbody id="admin-audit-tbody">
+            <tr><td colspan="4" class="text-muted">Loading audit logs…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module" src="../js/admin-dashboard.js"></script>
+</body>
+</html>

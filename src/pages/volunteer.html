@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volunteer Dashboard — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/volunteer.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Approved Volunteer</span></span>
+      </a>
+      <nav class="nav-links">
+        <a class="nav-link active" href="#available-responses-section">Responses</a>
+        <a class="nav-link" href="#tracking-search-section">Search ID</a>
+        <a class="nav-link" href="#my-assignments-section">Assignments</a>
+        <a class="nav-link" href="#notifications-section">Alerts</a>
+        <a class="nav-link" href="#preferences-section">Preferences</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="#notifications-section" class="btn btn-ghost btn-sm notif-bell-btn" aria-label="Jump to emergency alerts">
+          Alerts
+          <span class="notif-badge hidden" id="notif-unread-badge">0</span>
+        </a>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-vol-signout">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-section">
+    <div id="config-warning-slot"></div>
+    <div id="realtime-banner-slot"></div>
+
+    <div class="page-header">
+      <div>
+        <div class="flex-wrap mb-1">
+          <span class="badge badge-ok">Verified Volunteer</span>
+          <span class="badge badge-neutral" id="realtime-status-pill">Connecting Realtime…</span>
+        </div>
+        <h1>Responder Console — <span id="vol-greeting">Volunteer</span></h1>
+      </div>
+      <div class="flex-wrap">
+        <span class="text-sm text-muted">Navigation mode:</span>
+        <div class="travel-mode-group" role="group" aria-label="Google Maps travel mode">
+          <button type="button" class="travel-mode-btn active" data-travel-mode="driving">Driving</button>
+          <button type="button" class="travel-mode-btn" data-travel-mode="walking">Walking</button>
+          <button type="button" class="travel-mode-btn" data-travel-mode="bicycling">Bicycling</button>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-refresh-incidents">Refresh</button>
+      </div>
+    </div>
+
+    <!-- AVAILABILITY & EXPLICIT OPT-IN LOCATION SHARING BAR -->
+    <section class="volunteer-status-bar" aria-label="Volunteer availability and location sharing">
+      <div class="flex-wrap">
+        <span class="status-dot offline" id="vol-availability-dot" aria-hidden="true"></span>
+        <label class="form-label" for="vol-availability-select" style="margin:0">Availability:</label>
+        <select id="vol-availability-select" class="form-control" style="width:auto;padding:0.45rem 0.75rem">
+          <option value="available">Available (Receive Alerts)</option>
+          <option value="busy">Busy</option>
+          <option value="offline">Offline</option>
+        </select>
+      </div>
+
+      <div class="flex-wrap">
+        <label class="toggle-pill" for="toggle-location-sharing">
+          <input type="checkbox" id="toggle-location-sharing">
+          <span>SHARE MY RESPONSE LOCATION</span>
+        </label>
+        <span class="text-sm text-muted" id="vol-location-status">Location sharing is OFF.</span>
+      </div>
+    </section>
+
+    <!-- STATS -->
+    <div class="stats-grid mb-3">
+      <div class="stat-card"><div class="stat-label">Open Eligible</div><div class="stat-value" id="vol-stat-open">0</div></div>
+      <div class="stat-card"><div class="stat-label">Critical / SOS</div><div class="stat-value" style="color:var(--sos-coral)" id="vol-stat-critical">0</div></div>
+      <div class="stat-card"><div class="stat-label">My Active</div><div class="stat-value" style="color:var(--accent-teal)" id="vol-stat-assignments">0</div></div>
+      <div class="stat-card"><div class="stat-label">Unread Alerts</div><div class="stat-value" style="color:var(--accent-blue)" id="vol-stat-unread">0</div></div>
+    </div>
+
+    <!-- INTERACTIVE MAP -->
+    <section class="card mb-3">
+      <div class="flex-between mb-1">
+        <h3 style="margin:0">Live Emergency Map — Pokhara, Nepal</h3>
+        <span class="text-sm text-muted">SOS = Expanding Coral Ring &bull; Critical = Red &bull; High = Orange &bull; Medium = Yellow &bull; Low = Lime</span>
+      </div>
+      <div id="volunteer-map" class="map-frame"></div>
+    </section>
+
+    <!-- MAIN DASHBOARD GRID -->
+    <div class="dashboard-grid">
+      <div class="stack">
+        <!-- AVAILABLE EMERGENCY RESPONSES -->
+        <section id="available-responses-section">
+          <h2 class="mb-1">AVAILABLE EMERGENCY RESPONSES</h2>
+          <div class="filter-chips" role="group" aria-label="Filter available incidents">
+            <button type="button" class="chip active" data-filter="all">All Eligible</button>
+            <button type="button" class="chip" data-filter="critical">Critical</button>
+            <button type="button" class="chip" data-filter="high">High</button>
+            <button type="button" class="chip" data-filter="medium">Medium</button>
+            <button type="button" class="chip" data-filter="road_accident">Road Accident</button>
+            <button type="button" class="chip" data-filter="medical">Medical</button>
+            <button type="button" class="chip" data-filter="fire">Fire</button>
+            <button type="button" class="chip" data-filter="flood">Flood</button>
+            <button type="button" class="chip" data-filter="landslide">Landslide</button>
+            <button type="button" class="chip" data-filter="rescue">Rescue</button>
+            <button type="button" class="chip" data-filter="nearby">Nearby</button>
+          </div>
+          <div id="available-incidents-list" class="stack">
+            <div class="empty-state">Loading available incidents…</div>
+          </div>
+          <div id="incidents-pagination"></div>
+        </section>
+
+        <!-- MY ASSIGNMENTS -->
+        <section id="my-assignments-section" class="mt-2">
+          <h2>My Assignments &amp; Response Progress</h2>
+          <div id="my-assignments-list" class="stack">
+            <div class="empty-state">Loading your assignments…</div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="stack">
+        <!-- TRACKING ID SEARCH -->
+        <section class="card" id="tracking-search-section">
+          <h3>SEARCH INCIDENT BY TRACKING ID</h3>
+          <p class="text-sm">Authorized lookup for open eligible incidents or incidents assigned to you. Rate limited for privacy.</p>
+          <form id="tracking-search-form" class="search-bar-row">
+            <input class="form-control mono" id="tracking-search-input" placeholder="Enter emergency tracking ID, e.g. RM-2026-123456" required>
+            <button type="submit" class="btn btn-primary" id="btn-tracking-search">SEARCH INCIDENT</button>
+          </form>
+          <div id="tracking-search-result"></div>
+        </section>
+
+        <!-- REALTIME NOTIFICATIONS -->
+        <section class="card" id="notifications-section">
+          <div class="flex-between mb-1">
+            <h3 style="margin:0">Emergency Alerts</h3>
+            <div class="flex-wrap">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-enable-browser-notif">Browser Alerts</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-mark-all-read">Mark Read</button>
+            </div>
+          </div>
+          <p class="text-sm text-muted">Browser notifications require this tab to remain open unless a push service is separately configured.</p>
+          <div id="volunteer-notifications-list" class="stack">
+            <div class="empty-state">Loading alerts…</div>
+          </div>
+        </section>
+
+        <!-- NOTIFICATION & AREA PREFERENCES -->
+        <section class="card" id="preferences-section">
+          <h3>Notification Preferences</h3>
+          <form id="volunteer-prefs-form">
+            <label class="checkbox-row mb-2">
+              <input type="checkbox" id="pref-notif-enabled" checked>
+              Receive emergency alert notifications
+            </label>
+            <div class="form-group">
+              <label class="form-label" for="pref-area-label">Preferred Service Area</label>
+              <input class="form-control" type="text" id="pref-area-label" value="Pokhara, Nepal">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="pref-radius-km">Response Radius (km)</label>
+              <input class="form-control" type="number" id="pref-radius-km" min="1" max="500" value="15">
+              <span class="form-hint">Applied only when you enable response location sharing.</span>
+            </div>
+            <div class="form-group">
+              <span class="form-label">Response Categories</span>
+              <div class="flex-wrap">
+                <label class="checkbox-row"><input type="checkbox" name="pref-cat" value="road_accident"> Road Accident</label>
+                <label class="checkbox-row"><input type="checkbox" name="pref-cat" value="medical"> Medical</label>
+                <label class="checkbox-row"><input type="checkbox" name="pref-cat" value="fire"> Fire</label>
+                <label class="checkbox-row"><input type="checkbox" name="pref-cat" value="flood"> Flood</label>
+                <label class="checkbox-row"><input type="checkbox" name="pref-cat" value="landslide"> Landslide</label>
+                <label class="checkbox-row"><input type="checkbox" name="pref-cat" value="rescue"> Rescue</label>
+                <label class="checkbox-row"><input type="checkbox" name="pref-cat" value="sos_unknown"> SOS</label>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Save Preferences</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ASSIGNMENT ACCEPTED MODAL -->
+  <div id="assignment-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="assign-modal-title">
+    <div class="modal-dialog" style="text-align:center">
+      <span class="badge badge-ok mb-1">Atomic Assignment Confirmed</span>
+      <h2 id="assign-modal-title">ASSIGNMENT ACCEPTED</h2>
+      <div class="tracking-hero-box" style="margin:1rem 0;padding:0.85rem;border:1px dashed var(--accent-teal);border-radius:12px">
+        <div class="mono" style="font-size:1.35rem;font-weight:700;color:#5eead4" id="assign-modal-tid">—</div>
+        <div class="text-sm text-muted" id="assign-modal-loc">—</div>
+      </div>
+      <div class="flex-wrap" style="justify-content:center">
+        <a id="assign-modal-directions" class="btn btn-primary" href="#" target="_blank" rel="noopener noreferrer">GET GOOGLE MAPS DIRECTIONS</a>
+        <button type="button" class="btn btn-secondary" id="btn-assign-modal-status">UPDATE RESPONSE STATUS</button>
+        <button type="button" class="btn btn-ghost" id="btn-close-assign-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module" src="../js/volunteer-dashboard.js"></script>
+</body>
+</html>

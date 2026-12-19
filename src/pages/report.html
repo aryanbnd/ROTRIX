@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Emergency — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/sos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Emergency Report</span></span>
+      </a>
+      <nav class="nav-links">
+        <a class="nav-link" href="./dashboard.html">Dashboard</a>
+        <a class="nav-link" href="./sos.html">SOS</a>
+        <a class="nav-link active" href="./report.html">Report</a>
+        <a class="nav-link" href="./track.html">Track</a>
+      </nav>
+      <div class="nav-actions">
+        <a href="./sos.html" class="btn btn-sos btn-sm">Instant SOS</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container page-section" style="max-width:920px">
+    <div id="config-warning-slot"></div>
+
+    <div class="page-header">
+      <div>
+        <h1>Report an Emergency</h1>
+        <p class="mb-0">In imminent danger? Use the <a href="./sos.html" style="color:var(--sos-coral);font-weight:700">Emergency SOS button</a> for the fastest alert workflow.</p>
+      </div>
+      <a href="./sos.html" class="btn btn-sos">Open Emergency SOS</a>
+    </div>
+
+    <form id="report-form" class="card">
+      <h3>1. Automatic GPS Location Marker</h3>
+      <div class="flex-between mb-1">
+        <div id="rep-gps-status" class="text-sm text-muted">Requesting GPS location…</div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-rep-gps">Use My GPS</button>
+      </div>
+      <div id="report-map" class="map-frame map-frame-sm mb-2"></div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="rep-lat">Latitude</label>
+          <input class="form-control mono" type="number" step="any" id="rep-lat" placeholder="Captured automatically or click map">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rep-lng">Longitude</label>
+          <input class="form-control mono" type="number" step="any" id="rep-lng" placeholder="Captured automatically or click map">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="rep-approx-location">Approximate Area / Landmark</label>
+        <input class="form-control" type="text" id="rep-approx-location" required placeholder="e.g. Mahendrapool, Pokhara">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="rep-address-details">Exact Address / Access Notes (Private — assigned responders &amp; admin only)</label>
+        <input class="form-control" type="text" id="rep-address-details" placeholder="Building color, floor, gate access, etc.">
+      </div>
+
+      <h3 class="mt-2">2. Incident Details</h3>
+      <div class="form-group">
+        <label class="form-label" for="rep-title">Short Title</label>
+        <input class="form-control" type="text" id="rep-title" required placeholder="e.g. Two-wheeler collision near Prithvi Chowk">
+      </div>
+
+      <div class="form-group">
+        <div class="flex-between">
+          <label class="form-label" for="rep-description" style="margin:0">What happened?</label>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-ai-triage">Suggest Category with Gemini AI</button>
+        </div>
+        <textarea class="form-control mt-1" id="rep-description" required placeholder="Describe injuries, hazards, number of people affected, and landmarks…"></textarea>
+        <div id="ai-triage-output"></div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="rep-category">Category</label>
+          <select class="form-control" id="rep-category" required>
+            <option value="road_accident">Road Accident</option>
+            <option value="medical">Medical Emergency</option>
+            <option value="fire">Fire</option>
+            <option value="flood">Flood</option>
+            <option value="landslide">Landslide</option>
+            <option value="rescue">Rescue</option>
+            <option value="earthquake">Earthquake</option>
+            <option value="missing_person">Missing Person</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rep-severity">Severity</label>
+          <select class="form-control" id="rep-severity" required>
+            <option value="critical">Critical</option>
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="rep-people">People Affected (optional)</label>
+          <input class="form-control" type="number" min="0" id="rep-people" placeholder="e.g. 2">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="rep-phone">Contact Phone (Private — assigned responder &amp; admin only)</label>
+          <input class="form-control" type="tel" id="rep-phone" placeholder="+977 98XXXXXXXX">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="rep-photo">Optional Photo (JPG/PNG/WebP, max 5 MB)</label>
+        <input class="form-control" type="file" id="rep-photo" accept="image/jpeg,image/png,image/webp">
+      </div>
+
+      <label class="checkbox-row mb-3">
+        <input type="checkbox" id="rep-private">
+        Keep this report private (visible only to me and administrators, not volunteer discovery)
+      </label>
+
+      <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-submit-report">Submit Emergency Report</button>
+    </form>
+
+    <div class="card mt-3">
+      <h3>Direct Emergency Hotlines</h3>
+      <div data-hotlines-slot></div>
+    </div>
+  </main>
+
+  <a href="./sos.html" class="sos-fab" aria-label="Emergency SOS">SOS</a>
+
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a class="mobile-nav-item" href="./dashboard.html">Home</a>
+    <a class="mobile-nav-item active" href="./report.html">Report</a>
+    <a class="mobile-nav-sos" href="./sos.html" aria-label="Emergency SOS">SOS</a>
+    <a class="mobile-nav-item" href="./track.html">Track</a>
+    <a class="mobile-nav-item" href="../index.html">Portal</a>
+  </nav>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module" src="../js/report.js"></script>
+</body>
+</html>

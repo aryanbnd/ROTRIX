@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volunteer Registration — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+  <link rel="stylesheet" href="../css/volunteer.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Volunteer Application</span></span>
+      </a>
+      <div class="nav-actions">
+        <a href="./volunteer-login.html" class="btn btn-secondary btn-sm">Back to Volunteer Login</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="auth-wrapper" style="max-width:740px">
+    <div id="config-warning-slot"></div>
+    <section class="card" style="border-top:3px solid var(--accent-teal)">
+      <span class="badge badge-teal mb-1">Admin Verification Required</span>
+      <h1 style="font-size:1.85rem">Register as a Volunteer</h1>
+      <p>Applications are created using our shared Supabase authentication system and remain <strong>Pending</strong> until reviewed and approved by an administrator.</p>
+
+      <div id="vol-reg-feedback"></div>
+
+      <form id="form-vol-register">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="vr-name">Full Name</label>
+            <input class="form-control" type="text" id="vr-name" required placeholder="Your full name">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="vr-phone">Phone Number</label>
+            <input class="form-control" type="tel" id="vr-phone" required placeholder="+977 98XXXXXXXX">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="vr-email">Email Address</label>
+            <input class="form-control" type="email" id="vr-email" required placeholder="volunteer@example.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="vr-password">Password</label>
+            <input class="form-control" type="password" id="vr-password" required minlength="6" placeholder="Minimum 6 characters">
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="vr-org">Organization / Team (optional)</label>
+            <input class="form-control" type="text" id="vr-org" placeholder="e.g. Red Cross Pokhara / Community First Aid">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="vr-area">Preferred Service Area</label>
+            <input class="form-control" type="text" id="vr-area" value="Pokhara, Nepal" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="vr-radius">Response Radius (km)</label>
+          <input class="form-control" type="number" id="vr-radius" min="1" max="200" value="15">
+          <span class="form-hint">Used only when you voluntarily enable response location sharing.</span>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">Response Categories</span>
+          <div class="flex-wrap">
+            <label class="checkbox-row"><input type="checkbox" name="vr-cat" value="road_accident" checked> Road Accident</label>
+            <label class="checkbox-row"><input type="checkbox" name="vr-cat" value="medical" checked> Medical</label>
+            <label class="checkbox-row"><input type="checkbox" name="vr-cat" value="fire" checked> Fire</label>
+            <label class="checkbox-row"><input type="checkbox" name="vr-cat" value="flood" checked> Flood</label>
+            <label class="checkbox-row"><input type="checkbox" name="vr-cat" value="landslide" checked> Landslide</label>
+            <label class="checkbox-row"><input type="checkbox" name="vr-cat" value="rescue" checked> Rescue</label>
+            <label class="checkbox-row"><input type="checkbox" name="vr-cat" value="sos_unknown" checked> SOS / Unknown</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="vr-skills">Training / Skills Summary</label>
+          <textarea class="form-control" id="vr-skills" placeholder="First aid, CPR, rescue training, local area knowledge, vehicle availability…"></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-vol-register">Submit Volunteer Application</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module">
+    import { registerVolunteerAccount } from "../js/auth.js";
+    import { escapeHtml, renderConfigBannerIfNeeded, setButtonLoading } from "../js/utils.js";
+
+    renderConfigBannerIfNeeded();
+    const feedback = document.getElementById("vol-reg-feedback");
+
+    document.getElementById("form-vol-register").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-vol-register");
+      setButtonLoading(btn, true, "Submitting application…");
+      feedback.innerHTML = "";
+
+      const cats = Array.from(document.querySelectorAll("input[name='vr-cat']:checked")).map((c) => c.value);
+      try {
+        const res = await registerVolunteerAccount({
+          fullName: document.getElementById("vr-name").value,
+          phone: document.getElementById("vr-phone").value,
+          email: document.getElementById("vr-email").value,
+          password: document.getElementById("vr-password").value,
+          organization: document.getElementById("vr-org").value,
+          serviceAreaLabel: document.getElementById("vr-area").value,
+          responseRadiusKm: document.getElementById("vr-radius").value,
+          skillsSummary: document.getElementById("vr-skills").value,
+          serviceCategories: cats,
+        });
+
+        if (res.session) {
+          window.location.href = "./volunteer-pending.html";
+        } else {
+          feedback.innerHTML = `<div class="alert alert-success">Application started! Please confirm your email address, then sign in on <a href="./volunteer-login.html">Volunteer Login</a> to finish verification.</div>`;
+        }
+      } catch (err) {
+        feedback.innerHTML = `<div class="alert alert-danger" role="alert">${escapeHtml(err.message || "Could not submit application.")}</div>`;
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>

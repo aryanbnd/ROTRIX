@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RESCUE MAP — When Every Second Matters | Pokhara, Nepal</title>
+  <meta name="description" content="Emergency coordination platform connecting citizens and approved volunteers in Pokhara, Nepal with real GPS SOS reporting, Realtime alerts, and Google Maps navigation.">
+  <link rel="stylesheet" href="./css/design-system.css">
+  <link rel="stylesheet" href="./css/pages.css">
+  <link rel="stylesheet" href="./css/sos.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="./index.html" aria-label="RESCUE MAP Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v6c0 5.5 3.8 10 9 11 5.2-1 9-5.5 9-11V7l-9-5z"/>
+            <path d="M12 8v8M8 12h8"/>
+          </svg>
+        </span>
+        <span>RESCUE MAP <span class="brand-tag">Pokhara • Nepal</span></span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a class="nav-link active" href="./index.html">Home</a>
+        <a class="nav-link" href="./pages/sos.html">SOS</a>
+        <a class="nav-link" href="./pages/report.html">Report</a>
+        <a class="nav-link" href="./pages/track.html">Track</a>
+        <a class="nav-link" href="./pages/volunteer-login.html">Volunteers</a>
+      </nav>
+
+      <div class="nav-actions">
+        <a href="./pages/sos.html" class="btn btn-sos btn-sm">SOS</a>
+        <span id="nav-auth-slot"><a href="./pages/login.html" class="btn btn-secondary btn-sm">Sign In</a></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container mt-2" id="config-warning-slot"></div>
+
+    <!-- HERO -->
+    <section class="container hero">
+      <div>
+        <span class="hero-eyebrow">Live Emergency Coordination • Pokhara Valley</span>
+        <h1>When every second matters, every coordinate counts.</h1>
+        <p class="hero-lead">
+          RESCUE MAP connects citizens in emergencies with verified local volunteers using real browser GPS
+          locations, instant Supabase Realtime alerts, tracking IDs, and direct Google Maps navigation.
+        </p>
+        <div class="hero-cta-row">
+          <a href="./pages/sos.html" class="sos-trigger-btn" aria-label="Open Emergency SOS">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            Emergency SOS
+          </a>
+          <a href="./pages/login.html" class="btn btn-secondary btn-lg">Citizen Login</a>
+          <a href="./pages/volunteer-login.html" class="btn btn-ghost btn-lg">Volunteer Login</a>
+        </div>
+        <p class="text-sm text-muted mt-2">
+          In immediate life-threatening danger? Call emergency services directly below first. RESCUE MAP supplements — and never replaces — official dispatch.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="flex-between mb-1">
+          <h3 style="margin:0">Anonymized Pokhara Overview</h3>
+          <span class="badge badge-teal">Public View</span>
+        </div>
+        <div id="landing-map" class="map-frame"></div>
+        <div class="stats-grid mt-2" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-card" style="padding:0.75rem">
+            <div class="stat-label">Active</div>
+            <div class="stat-value" id="stat-active">—</div>
+          </div>
+          <div class="stat-card" style="padding:0.75rem">
+            <div class="stat-label">SOS Open</div>
+            <div class="stat-value" style="color:var(--sos-coral)" id="stat-sos">—</div>
+          </div>
+          <div class="stat-card" style="padding:0.75rem">
+            <div class="stat-label">Resolved</div>
+            <div class="stat-value" style="color:var(--status-ok)" id="stat-resolved">—</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- EMERGENCY NUMBERS -->
+    <section class="container page-section" style="padding-top:0.5rem">
+      <div class="card">
+        <div class="flex-between mb-1">
+          <h3 style="margin:0">Official Nepal Emergency Hotlines</h3>
+          <span class="badge badge-critical">Direct Call</span>
+        </div>
+        <div data-hotlines-slot></div>
+      </div>
+    </section>
+
+    <!-- SEPARATE LOGIN PORTALS -->
+    <section class="container page-section">
+      <h2>Choose Your Access Portal</h2>
+      <p class="mb-2">One secure Supabase authentication system with strict database-verified role permissions.</p>
+      <div class="portal-grid">
+        <div class="portal-card citizen">
+          <div>
+            <span class="badge badge-critical mb-1">Citizens</span>
+            <h3>Citizen Login</h3>
+            <p>Access your account, report emergencies and track your requests for assistance.</p>
+            <ul class="feature-list">
+              <li>Instant 5-step Emergency SOS with real GPS capture</li>
+              <li>Full incident reporting with optional Gemini AI triage</li>
+              <li>Live tracking ID timeline and Realtime status updates</li>
+            </ul>
+          </div>
+          <div class="flex-wrap">
+            <a href="./pages/login.html" class="btn btn-sos">Open Citizen Login</a>
+            <a href="./pages/report.html" class="btn btn-ghost">Report Emergency</a>
+          </div>
+        </div>
+
+        <div class="portal-card volunteer">
+          <div>
+            <span class="badge badge-teal mb-1">Verified Responders</span>
+            <h3>Volunteer Login</h3>
+            <p>Access emergency alerts, find assigned incidents and coordinate your response.</p>
+            <ul class="feature-list">
+              <li>Admin verification required before viewing sensitive incidents</li>
+              <li>Realtime alerts, tracking ID search &amp; race-safe assignments</li>
+              <li>Direct Google Maps navigation &amp; response status stepper</li>
+            </ul>
+          </div>
+          <div class="flex-wrap">
+            <a href="./pages/volunteer-login.html" class="btn btn-primary">Open Volunteer Login</a>
+            <a href="./pages/volunteer-register.html" class="btn btn-ghost">Apply as Volunteer</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COORDINATION WORKFLOW -->
+    <section class="container page-section">
+      <h2>How Rescue Coordination Works</h2>
+      <div class="flow-strip mt-2">
+        <div class="flow-step"><div class="flow-num">01</div><h4>SOS / Report</h4><p class="text-sm mb-0">Citizen activates SOS or submits an incident.</p></div>
+        <div class="flow-step"><div class="flow-num">02</div><h4>GPS Capture</h4><p class="text-sm mb-0">Real coordinates with honest accuracy or manual pin.</p></div>
+        <div class="flow-step"><div class="flow-num">03</div><h4>Realtime Alert</h4><p class="text-sm mb-0">Approved available volunteers are notified immediately.</p></div>
+        <div class="flow-step"><div class="flow-num">04</div><h4>Accept Safely</h4><p class="text-sm mb-0">Atomic DB lock prevents duplicate assignment claims.</p></div>
+        <div class="flow-step"><div class="flow-num">05</div><h4>Navigate</h4><p class="text-sm mb-0">Google Maps opens with the real destination coords.</p></div>
+        <div class="flow-step"><div class="flow-num">06</div><h4>Track Live</h4><p class="text-sm mb-0">Citizen tracks every confirmed response milestone.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container flex-between">
+      <div><strong>RESCUE MAP</strong> — When Every Second Matters. &bull; Pokhara, Nepal</div>
+      <div class="flex-wrap">
+        <a href="./pages/login.html">Citizen Login</a>
+        <a href="./pages/volunteer-login.html">Volunteer Login</a>
+        <a href="./pages/admin-login.html">Admin Route</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a class="mobile-nav-item active" href="./index.html">Home</a>
+    <a class="mobile-nav-item" href="./pages/report.html">Report</a>
+    <a class="mobile-nav-sos" href="./pages/sos.html" aria-label="Emergency SOS">SOS</a>
+    <a class="mobile-nav-item" href="./pages/track.html">Track</a>
+    <a class="mobile-nav-item" href="./pages/login.html">Account</a>
+  </nav>
+
+  <!-- Optional local override (gitignored) -->
+  <script src="./js/config.local.js" onerror="void 0"></script>
+  <script type="module" src="./js/landing.js"></script>
+</body>
+</html>

@@ -1,5 +1,38 @@
 # RESCUE MAP — Pokhara Emergency Coordination Platform
 
+## Team
+
+- Aryan Bhandari
+
+## Problem
+
+During local emergencies, citizens need a faster way to share accurate location and incident details with approved responders.
+
+## Solution
+
+RESCUE MAP provides citizen SOS reporting, Supabase authentication and database services, volunteer verification, Realtime notifications, incident tracking, and navigation to reported locations. It is focused on Pokhara, Nepal and includes safeguards for role-based access.
+
+## Project Structure
+
+- `src/` — complete application source mirror
+- `css/`, `js/`, `pages/`, and `supabase/` — active GitHub Pages source and backend resources
+- `docs/` — project diagrams and screenshots
+- `assets/` — images and media
+- `package.json` — local run scripts
+- `LICENSE` — MIT license
+
+## Setup and Run
+
+1. Configure a Supabase project and apply migrations from `supabase/migrations/` in numbered order.
+2. Deploy the functions in `supabase/functions/` or create your own Supabase RPC equivalents.
+3. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `js/config.js` or a gitignored `js/config.local.js`.
+4. Run locally:
+   ```bash
+   npm start
+   ```
+5. Open `http://localhost:5500/`.
+6. GitHub Pages deployment requires the repository branch and `/` root to be selected in repository settings.
+
 **RESCUE MAP — When Every Second Matters.**
 
 Real-backend emergency coordination platform built with HTML5, CSS3, ES Modules, **Supabase** (Auth, Postgres, RLS, Realtime, Storage, Edge Functions), optional **Gemini AI triage**, and **Google Maps** navigation/mapping. Designed to deploy cleanly on **GitHub Pages** with zero build step.

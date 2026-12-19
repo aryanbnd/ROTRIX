@@ -1,0 +1,176 @@
+/* ============================================================================
+   RESCUE MAP — Dedicated SOS Styles
+   Subtle breathing coral emergency button — NEVER aggressive flashing!
+   ============================================================================ */
+
+/* Large Hero / Dashboard SOS Button */
+.sos-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  min-height: 68px;
+  padding: 1rem 2rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(145deg, #ff6c5b 0%, var(--sos-coral) 45%, var(--sos-coral-dark) 100%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: var(--shadow-sos);
+  animation: sos-breathe 2.9s ease-in-out infinite;
+  transition: transform 120ms ease, filter var(--transition);
+}
+.sos-trigger-btn:hover { color: #fff; filter: brightness(1.06); }
+.sos-trigger-btn:active { transform: scale(0.96); }
+.sos-trigger-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+/* Circular Giant SOS Control (sos.html & dashboard spotlight) */
+.sos-orb-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  gap: 1rem;
+}
+.sos-orb {
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  border: 4px solid rgba(255, 255, 255, 0.28);
+  background: radial-gradient(circle at 32% 28%, #ff7f6e, var(--sos-coral) 55%, #c92d20 100%);
+  color: #ffffff;
+  font-family: var(--font-display);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  cursor: pointer;
+  animation: sos-breathe 2.8s ease-in-out infinite;
+  transition: transform 140ms ease, filter 160ms ease;
+}
+.sos-orb:hover { filter: brightness(1.06); transform: scale(1.03); }
+.sos-orb:active { transform: scale(0.95); }
+.sos-orb-label { font-size: 2.3rem; font-weight: 700; letter-spacing: 0.1em; line-height: 1; }
+.sos-orb-sub { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.92; }
+
+/* Floating desktop SOS quick-action (Citizen pages) */
+.sos-fab {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 55;
+  display: none;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.85rem 1.35rem;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, #ff6c5b, var(--sos-coral-dark));
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  animation: sos-breathe 3s ease-in-out infinite;
+  box-shadow: var(--shadow-sos);
+}
+@media (min-width: 900px) {
+  .sos-fab { display: inline-flex; }
+}
+.sos-fab:hover { color: #fff; filter: brightness(1.06); }
+
+/* 5-Step SOS Wizard */
+.sos-shell {
+  max-width: 780px;
+  margin: 1.8rem auto 3rem;
+  padding: 0 1.25rem;
+}
+.sos-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+  margin-bottom: 1.4rem;
+}
+.sos-progress-step {
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(148, 163, 184, 0.2);
+  transition: background 240ms ease;
+}
+.sos-progress-step.done, .sos-progress-step.active { background: var(--sos-coral); }
+
+.accuracy-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.72rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.accuracy-good { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.38); }
+.accuracy-fair { background: rgba(234, 179, 8, 0.16); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.38); }
+.accuracy-poor { background: rgba(255, 87, 71, 0.16); color: #ffb1a8; border: 1px solid rgba(255, 87, 71, 0.4); }
+
+.coords-readout {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+}
+.coords-label {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 0.15rem;
+}
+
+.sos-confirm-card {
+  border: 2px solid rgba(255, 87, 71, 0.55);
+  background: linear-gradient(180deg, rgba(255, 87, 71, 0.08), var(--bg-surface) 40%);
+  text-align: center;
+}
+.sos-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  margin-top: 1.5rem;
+}
+@media (min-width: 520px) {
+  .sos-confirm-actions { grid-template-columns: 1.35fr 0.65fr; }
+}
+
+.sos-received-card {
+  border: 2px solid rgba(16, 185, 129, 0.45);
+  background: linear-gradient(180deg, rgba(16, 185, 129, 0.07), var(--bg-surface) 38%);
+}
+.tracking-hero-box {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-canvas);
+  border: 1px dashed var(--accent-teal);
+  text-align: center;
+  margin: 1rem 0;
+}
+.tracking-hero-id {
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 3vw, 1.9rem);
+  font-weight: 700;
+  color: #5eead4;
+  letter-spacing: 0.06em;
+}

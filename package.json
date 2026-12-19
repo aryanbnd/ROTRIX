@@ -1,0 +1,10 @@
+{
+  "name": "rescue-map",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pokhara emergency coordination platform",
+  "scripts": {
+    "start": "python -m http.server 5500",
+    "serve": "python -m http.server 5500"
+  }
+}

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrator Login — RESCUE MAP</title>
+  <link rel="stylesheet" href="../css/design-system.css">
+  <link rel="stylesheet" href="../css/pages.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="../index.html">
+        <span class="brand-mark" aria-hidden="true">RM</span>
+        <span>RESCUE MAP <span class="brand-tag">Restricted Admin</span></span>
+      </a>
+      <a href="../index.html" class="btn btn-ghost btn-sm">Return Home</a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper" style="max-width:480px">
+    <div id="config-warning-slot"></div>
+    <section class="card" style="border-top:3px solid var(--sos-coral)">
+      <span class="badge badge-critical mb-1">Administrator Only</span>
+      <h1 style="font-size:1.7rem">Protected Admin Login</h1>
+      <p class="text-sm">Citizens and volunteers are denied access to administrator routes at both database (RLS) and server levels.</p>
+
+      <div id="adm-feedback"></div>
+
+      <form id="form-admin-login">
+        <div class="form-group">
+          <label class="form-label" for="adm-email">Admin Email</label>
+          <input class="form-control" type="email" id="adm-email" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adm-password">Password</label>
+          <input class="form-control" type="password" id="adm-password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="btn-adm-login">Authenticate Admin</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="../js/config.local.js" onerror="void 0"></script>
+  <script type="module">
+    import { signInWithEmail, signOutAndRedirect } from "../js/auth.js";
+    import { getAuthorizedAccount } from "../js/supabase-client.js";
+    import { escapeHtml, renderConfigBannerIfNeeded, setButtonLoading } from "../js/utils.js";
+
+    renderConfigBannerIfNeeded();
+    const feedback = document.getElementById("adm-feedback");
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "forbidden") {
+      feedback.innerHTML = `<div class="alert alert-danger">Access denied. Administrator role is required.</div>`;
+    }
+
+    document.getElementById("form-admin-login").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("btn-adm-login");
+      setButtonLoading(btn, true, "Checking privileges…");
+      feedback.innerHTML = "";
+      try {
+        await signInWithEmail(
+          document.getElementById("adm-email").value,
+          document.getElementById("adm-password").value
+        );
+        const acct = await getAuthorizedAccount();
+        if (acct.profile?.role !== "admin") {
+          await signOutAndRedirect("admin-login.html?error=forbidden");
+          return;
+        }
+        window.location.href = "./admin.html";
+      } catch (err) {
+        feedback.innerHTML = `<div class="alert alert-danger">${escapeHtml(err.message || "Admin authentication failed.")}</div>`;
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+  </script>
+</body>
+</html>
