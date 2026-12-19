@@ -170,7 +170,7 @@ async function loadAdminDashboard() {
   if (incTbody) {
     incTbody.innerHTML =
       incidents.length === 0
-        ? `<tr><td colspan="5" class="text-muted">No incidents recorded yet.</td></tr>`
+        ? `<tr><td colspan="6" class="text-muted">No incidents recorded yet.</td></tr>`
         : incidents
             .map((inc) => {
               const dirUrl = isValidCoordinates(Number(inc.latitude), Number(inc.longitude))
@@ -188,9 +188,32 @@ async function loadAdminDashboard() {
                     ${(inc.helpers || []).length > 0 ? `<strong>Backup helpers:</strong> ${escapeHtml(inc.helpers.map((helper) => helper.name).join(", "))}<br>` : ""}
                     ${dirUrl ? `<a class="text-sm" href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer">Google Maps</a>` : ""}
                   </td>
+                  <td>
+                    <button type="button" class="btn btn-danger btn-sm" data-delete-incident="${escapeHtml(inc.id)}" data-tracking="${escapeHtml(inc.tracking_id)}">Delete</button>
+                  </td>
                 </tr>`;
             })
             .join("");
+
+    incTbody.querySelectorAll("[data-delete-incident]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const tracking = button.dataset.tracking || "this incident";
+        if (!window.confirm(`Delete ${tracking}? This permanently removes the incident and its assignments, notifications, chat, and helpers.`)) {
+          return;
+        }
+        button.disabled = true;
+        const { error } = await sb.rpc("admin_delete_incident", {
+          p_incident_id: button.dataset.deleteIncident,
+        });
+        if (error) {
+          showToast("Could not delete incident", error.message, "error", 8000);
+          button.disabled = false;
+          return;
+        }
+        showToast("Incident deleted", `${tracking} was removed.`, "success");
+        await loadAdminDashboard();
+      });
+    });
   }
 
   if (_mapCtrl) {
