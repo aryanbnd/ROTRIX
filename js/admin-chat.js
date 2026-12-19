@@ -45,21 +45,32 @@ export async function initAdminChat({ incidents = [] }) {
 
   async function loadMessages() {
     const incidentId = currentIncidentId();
-    let { data, error } = await sb.rpc("get_volunteer_chat_messages", {
+    let { data, error } = await sb.rpc("admin_get_chat_history", {
       p_incident_id: incidentId,
     });
     if (error) {
-      let query = sb
+      const fallback = await sb
         .from("volunteer_chat_messages")
         .select("id, incident_id, sender_id, body, created_at")
         .order("created_at", { ascending: true })
         .limit(500);
-      query = incidentId
-        ? query.eq("incident_id", incidentId)
-        : query.is("incident_id", null);
-      const fallback = await query;
       data = fallback.data || [];
       error = fallback.error;
+      if (!error && data.length > 0) {
+        const senderIds = [...new Set(data.map((m) => m.sender_id).filter(Boolean))];
+        const profileResult = await sb
+          .from("profiles")
+          .select("id, full_name, role")
+          .in("id", senderIds);
+        const profileById = new Map((profileResult.data || []).map((p) => [p.id, p]));
+        data = data
+          .filter((m) => incidentId ? m.incident_id === incidentId : m.incident_id === null)
+          .map((m) => ({
+            ...m,
+            sender_name: profileById.get(m.sender_id)?.full_name || "Volunteer",
+            sender_role: profileById.get(m.sender_id)?.role || "volunteer",
+          }));
+      }
     }
     if (error) {
       messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
@@ -137,7 +148,7 @@ export async function initAdminChat({ incidents = [] }) {
       showToast("Select an incident", "Choose an incident chat room first.", "warn");
       return;
     }
-    const { data: sent, error } = await sb.rpc("send_volunteer_chat_message", {
+    const { data: sent, error } = await sb.rpc("admin_send_chat_message", {
       p_incident_id: incidentId,
       p_body: body,
     });
