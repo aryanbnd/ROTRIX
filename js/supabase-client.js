@@ -70,14 +70,46 @@ export async function getAuthorizedAccount() {
   }
 
   let volunteerProfile = null;
-  const { data: vp } = await sb
+  const modernResult = await sb
     .from("volunteer_profiles")
     .select(
       "id, user_id, approval_status, availability_status, location_sharing, current_lat, current_lng, current_accuracy_meters, last_location_at, response_radius_km, service_categories, service_area_label, notification_enabled, organization, skills_summary, verification_notes, reviewed_at"
     )
     .eq("user_id", user.id)
     .maybeSingle();
-  if (vp) volunteerProfile = vp;
+
+  if (!modernResult.error && modernResult.data) {
+    volunteerProfile = modernResult.data;
+  } else {
+    const legacyResult = await sb
+      .from("volunteer_profiles")
+      .select(
+        "user_id, skills, experience_summary, availability, latitude, longitude, service_area, verification_status, verified"
+      )
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!legacyResult.error && legacyResult.data) {
+      const status = legacyResult.data.verified
+        ? "approved"
+        : legacyResult.data.verification_status || "pending";
+      volunteerProfile = {
+        ...legacyResult.data,
+        id: legacyResult.data.user_id,
+        approval_status: status,
+        availability_status: legacyResult.data.availability ? "available" : "offline",
+        location_sharing: false,
+        current_lat: legacyResult.data.latitude,
+        current_lng: legacyResult.data.longitude,
+        response_radius_km: 15,
+        service_categories: legacyResult.data.skills || [],
+        service_area_label: legacyResult.data.service_area || "Pokhara",
+        notification_enabled: true,
+        organization: null,
+        skills_summary: legacyResult.data.experience_summary,
+      };
+    }
+  }
 
   return {
     configured: true,

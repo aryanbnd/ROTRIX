@@ -78,7 +78,9 @@ export async function registerVolunteerAccount({
       p_service_area_label: serviceAreaLabel?.trim() || "Pokhara, Nepal",
       p_response_radius_km: Number(responseRadiusKm) || 15,
     });
-    if (rpcErr) throw rpcErr;
+    if (rpcErr) {
+      throw new Error(rpcErr.message || "Volunteer application could not be submitted.");
+    }
   }
 
   return data;
