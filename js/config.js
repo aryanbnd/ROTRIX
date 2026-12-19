@@ -16,6 +16,7 @@ export const CONFIG = Object.freeze({
   APP_NAME: "RESCUE MAP",
   TAGLINE: "When Every Second Matters.",
   REGION_LABEL: "Pokhara, Nepal",
+  PUBLIC_APP_URL: overrides.PUBLIC_APP_URL ?? "https://aryanbnd.github.io/ROTRIX/",
 
   // Replace with your Supabase project URL and publishable/anon key:
   SUPABASE_URL: overrides.SUPABASE_URL ?? "https://jijeeltncrujrinrtqdz.supabase.co",

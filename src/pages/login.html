@@ -199,7 +199,7 @@
       setButtonLoading(btn, true, "Sending…");
       feedback.innerHTML = "";
       try {
-        await requestPasswordReset(document.getElementById("reset-email").value, "login.html");
+        await requestPasswordReset(document.getElementById("reset-email").value, "reset-password.html");
         showFeedback("Password reset link sent! Check your email inbox.", "success");
       } catch (err) {
         showFeedback(err.message || "Could not send reset email.");

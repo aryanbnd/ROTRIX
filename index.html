@@ -171,6 +171,12 @@
 
   <!-- Optional local override (gitignored) -->
   <script src="./js/config.local.js" onerror="void 0"></script>
+  <script>
+    const recoveryParams = new URLSearchParams(window.location.hash.slice(1));
+    if (recoveryParams.get("type") === "recovery" && recoveryParams.get("access_token")) {
+      window.location.replace("./pages/reset-password.html" + window.location.hash);
+    }
+  </script>
   <script type="module" src="./js/landing.js"></script>
 </body>
 </html>

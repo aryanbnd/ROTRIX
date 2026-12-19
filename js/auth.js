@@ -4,7 +4,19 @@
  * Role and volunteer approval are ALWAYS verified in the Supabase database.
  */
 import { getSupabase, getAuthorizedAccount } from "./supabase-client.js";
+import { CONFIG } from "./config.js";
 import { resolvePagePath } from "./utils.js";
+
+function getAuthRedirectUrl(pageFile) {
+  if (CONFIG.PUBLIC_APP_URL) {
+    const baseUrl = new URL(CONFIG.PUBLIC_APP_URL);
+    const pageUrl = baseUrl.pathname.endsWith("/pages/")
+      ? new URL(pageFile, baseUrl)
+      : new URL(`pages/${pageFile}`, baseUrl);
+    return pageUrl.href;
+  }
+  return new URL(resolvePagePath(pageFile), window.location.href).href;
+}
 
 export async function signInWithEmail(email, password) {
   const sb = getSupabase();
@@ -27,7 +39,7 @@ export async function signUpCitizen({ fullName, email, password, phone }) {
       data: {
         full_name: fullName.trim(),
       },
-      emailRedirectTo: new URL(resolvePagePath("login.html"), window.location.href).href,
+      emailRedirectTo: getAuthRedirectUrl("login.html"),
     },
   });
   if (error) throw error;
@@ -63,7 +75,7 @@ export async function registerVolunteerAccount({
     password,
     options: {
       data: { full_name: fullName.trim() },
-      emailRedirectTo: new URL(resolvePagePath("volunteer-login.html"), window.location.href).href,
+      emailRedirectTo: getAuthRedirectUrl("volunteer-login.html"),
     },
   });
   if (error) throw error;
@@ -88,8 +100,15 @@ export async function requestPasswordReset(email, redirectPage = "login.html") {
   const sb = getSupabase();
   if (!sb) throw new Error("Supabase is not configured yet.");
   const { error } = await sb.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: new URL(resolvePagePath(redirectPage), window.location.href).href,
+    redirectTo: getAuthRedirectUrl("reset-password.html"),
   });
+  if (error) throw error;
+}
+
+export async function updatePassword(newPassword) {
+  const sb = getSupabase();
+  if (!sb) throw new Error("Supabase is not configured yet.");
+  const { error } = await sb.auth.updateUser({ password: newPassword });
   if (error) throw error;
 }
 

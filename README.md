@@ -29,8 +29,12 @@ RESCUE MAP provides citizen SOS reporting, Supabase authentication and database 
 1. Apply the migrations in `supabase/migrations/` in numbered order.
 2. Deploy the Edge Functions in `supabase/functions/`.
 3. Configure `SUPABASE_URL` and `SUPABASE_ANON_KEY` in `js/config.js`.
-4. Run locally with `npm start`.
-5. Open `http://localhost:5500/`.
+4. In Supabase Auth URL Configuration, set:
+   - Site URL: `https://aryanbnd.github.io/ROTRIX/`
+   - Allowed redirect URLs: `https://aryanbnd.github.io/ROTRIX/pages/reset-password.html`
+   - For local testing, also add `http://localhost:5500/pages/reset-password.html`
+5. Run locally with `npm start`.
+6. Open `http://localhost:5500/`.
 
 **RESCUE MAP — When Every Second Matters.**
 
