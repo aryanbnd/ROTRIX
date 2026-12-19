@@ -24,26 +24,53 @@ async function loadAdminDashboard() {
   const sb = getSupabase();
   if (!sb) return;
 
-  const [volRes, incRes, auditRes] = await Promise.all([
+  const [volRes, profileRes, incRes, auditRes] = await Promise.all([
     sb
       .from("volunteer_profiles")
-      .select("id, user_id, approval_status, availability_status, organization, skills_summary, service_area_label, response_radius_km, created_at, profiles(full_name, email, phone)")
+      .select("user_id, skills, experience_summary, availability, service_area, verification_status, verified, created_at")
       .order("created_at", { ascending: false }),
     sb
+      .from("profiles")
+      .select("id, full_name, email, phone"),
+    sb
       .from("incidents")
-      .select("id, tracking_id, category, severity, status, is_sos, approximate_location, latitude, longitude, created_at")
+      .select("id, tracking_code, title, description, category, severity, latitude, longitude, address, public_area, status, is_demo, created_at")
       .order("created_at", { ascending: false })
       .limit(80),
     sb
       .from("audit_logs")
-      .select("id, actor_role, action, entity_type, details, created_at")
+      .select("id, actor_id, action, target_type, details, created_at")
       .order("created_at", { ascending: false })
       .limit(40),
   ]);
 
-  const volunteers = volRes.data ?? [];
-  const incidents = incRes.data ?? [];
-  const logs = auditRes.data ?? [];
+  const profileById = new Map((profileRes.data ?? []).map((p) => [p.id, p]));
+  const volunteers = (volRes.data ?? []).map((v) => ({
+    id: v.user_id,
+    profiles: profileById.get(v.user_id) || {},
+    approval_status: v.verified
+      ? "approved"
+      : v.verification_status === "rejected"
+      ? "rejected"
+      : v.verification_status === "suspended"
+      ? "suspended"
+      : "pending",
+    organization: "—",
+    skills_summary: (v.skills || []).join(", ") || v.experience_summary || "",
+    service_area_label: v.service_area || "Pokhara",
+    response_radius_km: 15,
+  }));
+  const incidents = (incRes.data ?? []).map((i) => ({
+    ...i,
+    tracking_id: i.tracking_code,
+    is_sos: i.severity === "critical",
+    approximate_location: i.address || i.public_area || "Pokhara Valley",
+  }));
+  const logs = (auditRes.data ?? []).map((l) => ({
+    ...l,
+    actor_role: "admin",
+    entity_type: l.target_type,
+  }));
 
   document.getElementById("adm-stat-pending").textContent = String(
     volunteers.filter((v) => v.approval_status === "pending").length
