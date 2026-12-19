@@ -22,8 +22,19 @@ export async function initAdminChat({ incidents = [] }) {
   const status = document.getElementById("admin-chat-realtime-status");
   let channel = null;
   let acctUserId = null;
+  let profileName = "Administrator";
+  let messagesCache = [];
+  let pollTimer = null;
   const acct = await sb.auth.getUser();
   acctUserId = acct.data.user?.id || null;
+  if (acctUserId) {
+    const { data: profile } = await sb
+      .from("profiles")
+      .select("full_name")
+      .eq("id", acctUserId)
+      .maybeSingle();
+    profileName = profile?.full_name || "Administrator";
+  }
 
   incidentSelect.innerHTML = `<option value="">Select an incident</option>` + incidents
     .map((inc) => `<option value="${escapeHtml(inc.id)}">${escapeHtml(inc.tracking_id || inc.tracking_code || inc.id)}</option>`)
@@ -33,13 +44,9 @@ export async function initAdminChat({ incidents = [] }) {
 
   async function loadMessages() {
     const incidentId = currentIncidentId();
-    let query = sb
-      .from("volunteer_chat_messages")
-      .select("id, incident_id, sender_id, body, created_at, profiles(full_name, role)")
-      .order("created_at", { ascending: true })
-      .limit(300);
-    query = incidentId ? query.eq("incident_id", incidentId) : query.is("incident_id", null);
-    const { data, error } = await query;
+    const { data, error } = await sb.rpc("get_volunteer_chat_messages", {
+      p_incident_id: incidentId,
+    });
     if (error) {
       messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
       return;
@@ -48,17 +55,19 @@ export async function initAdminChat({ incidents = [] }) {
   }
 
   function renderMessages(messages) {
+    messagesCache = messages;
     if (messages.length === 0) {
       messageList.innerHTML = `<div class="empty-state">No volunteer chat messages here.</div>`;
       return;
     }
     messageList.innerHTML = messages.map((message) => {
-      const profile = message.profiles || {};
+      const profileName = message.sender_name || "Volunteer";
+      const senderRole = message.sender_role || "volunteer";
       const mine = message.sender_id === acctUserId;
       return `
-        <div class="chat-message ${mine ? "mine" : ""} ${profile.role === "admin" ? "admin" : ""}">
+        <div class="chat-message ${mine ? "mine" : ""} ${senderRole === "admin" ? "admin" : ""}">
           <div class="flex-between">
-            <strong>${escapeHtml(profile.full_name || "Volunteer")}</strong>
+            <strong>${escapeHtml(profileName)}</strong>
             <span class="text-sm text-muted">${escapeHtml(formatTimestamp(message.created_at))}</span>
           </div>
           <div class="chat-message-body mt-1">${escapeHtml(message.body)}</div>
@@ -78,8 +87,16 @@ export async function initAdminChat({ incidents = [] }) {
 
   function subscribe() {
     if (channel) sb.removeChannel(channel);
-    channel = sb.channel(`admin-chat-${currentIncidentId() || "general"}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "volunteer_chat_messages" }, () => loadMessages())
+    const incidentId = currentIncidentId();
+    channel = sb.channel(`admin-chat-${incidentId || "general"}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "volunteer_chat_messages" }, (payload) => {
+        const message = payload.new || payload.old;
+        if (
+          (incidentId && message.incident_id !== incidentId) ||
+          (!incidentId && message.incident_id !== null)
+        ) return;
+        loadMessages();
+      })
       .subscribe((state) => {
         if (status) status.textContent = state === "SUBSCRIBED" ? "Realtime Connected" : "Reconnecting…";
       });
@@ -114,10 +131,23 @@ export async function initAdminChat({ incidents = [] }) {
       return;
     }
     input.value = "";
-    await loadMessages();
+    renderMessages([...messagesCache, {
+      id: `local-${Date.now()}`,
+      sender_id: acctUserId,
+      sender_name: profileName,
+      sender_role: "admin",
+      body,
+      created_at: new Date().toISOString(),
+    }]);
   };
 
   incidentWrap.classList.toggle("hidden", roomType.value !== "incident");
   await loadMessages();
   subscribe();
+  pollTimer = window.setInterval(loadMessages, 8000);
+
+  return () => {
+    if (channel) sb.removeChannel(channel);
+    if (pollTimer) window.clearInterval(pollTimer);
+  };
 }

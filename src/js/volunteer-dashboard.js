@@ -661,6 +661,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadData();
   await initVolunteerChat({
     userId: acct.user.id,
+    fullName: acct.profile.full_name || "Volunteer",
     incidents: state.incidents,
   });
 });

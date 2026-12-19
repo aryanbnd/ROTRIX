@@ -3,7 +3,7 @@
  * Calls the secure `search-incident-by-tracking-id` Edge Function.
  * Never reveals whether unauthorized private incidents exist.
  */
-import { callEdgeFunction } from "./supabase-client.js";
+import { getSupabase } from "./supabase-client.js";
 import { buildGoogleMapsDirectionsUrl, createInteractiveMap } from "./google-maps.js";
 import { isValidCoordinates, formatApproxDistance } from "./location.js";
 import {
@@ -43,9 +43,11 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
     resultSlot.innerHTML = "";
 
     try {
-      const data = await callEdgeFunction("search-incident-by-tracking-id", {
-        tracking_id: trackingId,
+      const sb = getSupabase();
+      const { data, error } = await sb.rpc("search_incident_by_tracking_id", {
+        p_tracking_id: trackingId,
       });
+      if (error) throw error;
       const inc = data.incident;
       const mode = getTravelMode?.() || "driving";
       const hasCoords = isValidCoordinates(Number(inc.latitude), Number(inc.longitude));

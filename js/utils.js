@@ -14,7 +14,7 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-export const TRACKING_ID_REGEX = /^RM-\d{4}-\d{6}$/;
+export const TRACKING_ID_REGEX = /^RM-\d{4}-[A-Z0-9]{6}$/;
 
 export function normalizeTrackingId(raw) {
   if (typeof raw !== "string") return "";
