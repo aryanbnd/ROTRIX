@@ -34,9 +34,22 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
 
   async function loadMessages() {
     const incidentId = currentIncidentId();
-    const { data, error } = await sb.rpc("get_volunteer_chat_messages", {
+    let { data, error } = await sb.rpc("get_volunteer_chat_messages", {
       p_incident_id: incidentId,
     });
+    if (error) {
+      let query = sb
+        .from("volunteer_chat_messages")
+        .select("id, incident_id, sender_id, body, created_at")
+        .order("created_at", { ascending: true })
+        .limit(500);
+      query = incidentId
+        ? query.eq("incident_id", incidentId)
+        : query.is("incident_id", null);
+      const fallback = await query;
+      data = fallback.data || [];
+      error = fallback.error;
+    }
     if (error) {
       messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
       return;
@@ -109,10 +122,9 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
       showToast("Select an incident", "Choose an incident chat room first.", "warn");
       return;
     }
-    const { error } = await sb.from("volunteer_chat_messages").insert({
-      incident_id: incidentId,
-      sender_id: userId,
-      body,
+    const { data: sent, error } = await sb.rpc("send_volunteer_chat_message", {
+      p_incident_id: incidentId,
+      p_body: body,
     });
     if (error) {
       showToast("Chat message failed", error.message, "error");
@@ -120,7 +132,7 @@ export async function initVolunteerChat({ userId, fullName = "Volunteer", incide
     }
     input.value = "";
     const now = new Date().toISOString();
-    const localMessage = {
+    const localMessage = sent?.message || {
       id: `local-${Date.now()}`,
       sender_id: userId,
       sender_name: fullName,

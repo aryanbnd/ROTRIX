@@ -44,9 +44,22 @@ export async function initAdminChat({ incidents = [] }) {
 
   async function loadMessages() {
     const incidentId = currentIncidentId();
-    const { data, error } = await sb.rpc("get_volunteer_chat_messages", {
+    let { data, error } = await sb.rpc("get_volunteer_chat_messages", {
       p_incident_id: incidentId,
     });
+    if (error) {
+      let query = sb
+        .from("volunteer_chat_messages")
+        .select("id, incident_id, sender_id, body, created_at")
+        .order("created_at", { ascending: true })
+        .limit(500);
+      query = incidentId
+        ? query.eq("incident_id", incidentId)
+        : query.is("incident_id", null);
+      const fallback = await query;
+      data = fallback.data || [];
+      error = fallback.error;
+    }
     if (error) {
       messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
       return;
@@ -121,17 +134,17 @@ export async function initAdminChat({ incidents = [] }) {
       showToast("Select an incident", "Choose an incident chat room first.", "warn");
       return;
     }
-    const { error } = await sb.from("volunteer_chat_messages").insert({
-      incident_id: incidentId,
-      sender_id: acctUserId,
-      body,
+    const { data: sent, error } = await sb.rpc("send_volunteer_chat_message", {
+      p_incident_id: incidentId,
+      p_body: body,
     });
     if (error) {
       showToast("Chat message failed", error.message, "error");
       return;
     }
     input.value = "";
-    renderMessages([...messagesCache, {
+    const local = sent?.message;
+    renderMessages([...messagesCache, local || {
       id: `local-${Date.now()}`,
       sender_id: acctUserId,
       sender_name: profileName,
