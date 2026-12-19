@@ -38,6 +38,8 @@ async function loadIncidentByTrackingId(rawId) {
   }
   const incident = tracked.incident;
   const updates = tracked.updates || [];
+  let photoUrl = null;
+  photoUrl = incident.photo_url || null;
 
   const hasCoords = isValidCoordinates(Number(incident.latitude), Number(incident.longitude));
   const placeUrl = hasCoords ? buildGoogleMapsPlaceUrl(incident.latitude, incident.longitude) : null;
@@ -55,6 +57,7 @@ async function loadIncidentByTrackingId(rawId) {
       </div>
       <h2 class="mt-2">${escapeHtml(formatCategory(incident.category))}</h2>
       <p>${escapeHtml(incident.description || "")}</p>
+      ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Emergency report photo" style="width:100%;max-height:360px;object-fit:contain;border-radius:12px;border:1px solid rgba(148,163,184,0.18);margin-bottom:1rem">` : ""}
       <div class="incident-meta">
         <span><strong>Location:</strong> ${escapeHtml(incident.approximate_location)}</span>
         ${incident.gps_accuracy_meters ? `<span><strong>GPS accuracy:</strong> ±${Math.round(incident.gps_accuracy_meters)} m</span>` : ""}

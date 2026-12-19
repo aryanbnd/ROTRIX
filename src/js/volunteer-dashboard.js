@@ -188,6 +188,7 @@ function renderAvailableIncidents() {
           </div>
           <h3 class="mt-1">${escapeHtml(formatCategory(inc.category))}</h3>
           <p class="text-sm mb-1">${escapeHtml(inc.description || "Emergency assistance requested.")}</p>
+          ${inc.photo_url ? `<img src="${escapeHtml(inc.photo_url)}" alt="Citizen incident photo" style="width:100%;max-height:260px;object-fit:cover;border-radius:10px;margin-bottom:0.75rem">` : ""}
           <div class="incident-meta">
             <span><strong>Location:</strong> ${escapeHtml(inc.approximate_location)}</span>
             ${acceptedBy ? `<span><strong>Accepted by:</strong> ${escapeHtml(acceptedBy)}</span>` : ""}
@@ -360,13 +361,22 @@ async function loadData() {
 
   if (!incRes.error) {
     const incidents = incRes.data ?? [];
-    const assignmentStates = await Promise.all(
-      incidents.map((incident) =>
-        sb.rpc("get_emergency_response_state", { p_incident_id: incident.id })
-          .then(({ data }) => [incident.id, data])
-      )
-    );
+    const [assignmentStates, mediaResult] = await Promise.all([
+      Promise.all(
+        incidents.map((incident) =>
+          sb.rpc("get_emergency_response_state", { p_incident_id: incident.id })
+            .then(({ data }) => [incident.id, data])
+        )
+      ),
+      sb
+        .from("incident_media")
+        .select("incident_id, public_url")
+        .in("incident_id", incidents.map((incident) => incident.id)),
+    ]);
     const stateByIncident = new Map(assignmentStates);
+    const photoByIncident = new Map(
+      (mediaResult.data || []).map((media) => [media.incident_id, media.public_url])
+    );
     state.incidents = incidents.map((inc) => {
       const responseState = stateByIncident.get(inc.id) || {};
       return {
@@ -376,6 +386,7 @@ async function loadData() {
         approximate_location: inc.address || inc.public_area || "Pokhara Valley",
         description: inc.description || inc.title,
         response_state: responseState,
+        photo_url: photoByIncident.get(inc.id) || null,
       };
     });
   }

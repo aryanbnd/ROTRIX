@@ -59,6 +59,14 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
         ? buildGoogleMapsDirectionsUrl(inc.latitude, inc.longitude, mode)
         : null;
       const distLabel = formatApproxDistance(inc.approx_distance_km);
+      let photoUrl = null;
+      const { data: mediaRows } = await sb
+        .from("incident_media")
+        .select("public_url")
+        .eq("incident_id", inc.id)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (mediaRows?.[0]?.public_url) photoUrl = mediaRows[0].public_url;
       const acceptedBy = responseState.accepted
         ? responseState.primary_name || "A volunteer"
         : null;
@@ -80,6 +88,7 @@ export function initVolunteerTrackingSearch({ getTravelMode, onAcceptIncident, o
           </div>
           <h3 class="mt-2">${escapeHtml(formatCategory(inc.category))}</h3>
           <p class="text-sm">${escapeHtml(inc.description || "No additional description provided.")}</p>
+          ${photoUrl ? `<img src="${escapeHtml(photoUrl)}" alt="Citizen incident photo" style="width:100%;max-height:300px;object-fit:contain;border-radius:10px;margin-bottom:0.75rem">` : ""}
           <div class="incident-meta">
             <span><strong>Location:</strong> ${escapeHtml(inc.approximate_location)}</span>
             ${acceptedBy ? `<span><strong>Accepted by:</strong> ${escapeHtml(acceptedBy)}</span>` : ""}

@@ -161,6 +161,38 @@ async function submitReport(e) {
     const trackingId = result?.tracking_id;
     if (!trackingId) throw new Error("Report was submitted but no tracking ID was returned.");
 
+    const fileInput = document.getElementById("rep-photo");
+    const file = fileInput?.files?.[0];
+    if (file) {
+      const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+      if (!allowedTypes.has(file.type)) {
+        throw new Error("The report was submitted, but the photo format is not supported.");
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error("The report was submitted, but the photo exceeds 5 MB.");
+      }
+      const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+      const storagePath = `${state.acct.user.id}/${trackingId}-${Date.now()}.${extension}`;
+      const { error: uploadError } = await sb.storage
+        .from("incident-media")
+        .upload(storagePath, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type,
+        });
+      if (uploadError) {
+        throw new Error(`The report was submitted, but the photo could not be uploaded: ${uploadError.message}`);
+      }
+      const publicUrl = sb.storage.from("incident-media").getPublicUrl(storagePath).data.publicUrl;
+      await sb.rpc("attach_incident_media", {
+        p_incident_id: result.incident_id,
+        p_storage_path: storagePath,
+        p_public_url: publicUrl,
+        p_mime_type: file.type,
+        p_original_name: file.name,
+      });
+    }
+
     document.getElementById("report-form")?.classList.add("hidden");
     const success = document.getElementById("report-success");
     if (success) success.classList.remove("hidden");
