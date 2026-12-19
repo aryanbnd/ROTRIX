@@ -442,6 +442,26 @@ async function loadData() {
   renderStats();
   renderAvailableIncidents();
   renderAssignments();
+
+  const { data: citizenLocations } = await sb.rpc("get_assigned_citizen_locations");
+  if (state.mapController && Array.isArray(citizenLocations)) {
+    citizenLocations.forEach((location) => {
+      if (isValidCoordinates(Number(location.latitude), Number(location.longitude))) {
+        state.mapController.addIncidentMarker({
+          id: location.incident_id,
+          tracking_id: location.tracking_code,
+          latitude: location.latitude,
+          longitude: location.longitude,
+          category: "citizen live location",
+          severity: "critical",
+          status: "live",
+          approximate_location: location.full_name,
+          is_sos: false,
+          allowDirections: true,
+        });
+      }
+    });
+  }
 }
 
 async function leaveAsHelper(incidentId, btn) {
@@ -565,13 +585,19 @@ async function updateAvailability(newStatus) {
 
 async function toggleLocationSharing(enabled) {
   const statusText = document.getElementById("vol-location-status");
+  const sb = getSupabase();
   if (!enabled) {
     state.stopLocationWatcher?.();
     state.stopLocationWatcher = null;
     state.volunteerLat = null;
     state.volunteerLng = null;
     try {
-      await callEdgeFunction("update-volunteer-location", { enabled: false });
+      await sb.rpc("set_volunteer_live_location", {
+        p_latitude: 0,
+        p_longitude: 0,
+        p_accuracy_meters: null,
+        p_enabled: false,
+      });
       if (statusText) statusText.textContent = "Location sharing is OFF (saved coordinates cleared).";
       showToast("Location sharing stopped", "Your stored location has been cleared.", "info");
     } catch (err) {
@@ -584,11 +610,11 @@ async function toggleLocationSharing(enabled) {
   try {
     if (statusText) statusText.textContent = "Requesting GPS permission…";
     const pos = await getCurrentGpsPosition({ timeout: 15000 });
-    await callEdgeFunction("update-volunteer-location", {
-      enabled: true,
-      latitude: pos.latitude,
-      longitude: pos.longitude,
-      accuracy_meters: pos.accuracy_meters,
+    await sb.rpc("set_volunteer_live_location", {
+      p_latitude: pos.latitude,
+      p_longitude: pos.longitude,
+      p_accuracy_meters: pos.accuracy_meters,
+      p_enabled: true,
     });
     state.volunteerLat = pos.latitude;
     state.volunteerLng = pos.longitude;
@@ -603,11 +629,11 @@ async function toggleLocationSharing(enabled) {
         state.volunteerLat = nextPos.latitude;
         state.volunteerLng = nextPos.longitude;
         try {
-          await callEdgeFunction("update-volunteer-location", {
-            enabled: true,
-            latitude: nextPos.latitude,
-            longitude: nextPos.longitude,
-            accuracy_meters: nextPos.accuracy_meters,
+          await sb.rpc("set_volunteer_live_location", {
+            p_latitude: nextPos.latitude,
+            p_longitude: nextPos.longitude,
+            p_accuracy_meters: nextPos.accuracy_meters,
+            p_enabled: true,
           });
           if (statusText) {
             statusText.textContent = `Sharing active • updated ${new Date().toLocaleTimeString()}`;

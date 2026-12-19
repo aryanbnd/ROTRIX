@@ -5,6 +5,11 @@
 import { requireAuthenticatedUser, signOutAndRedirect } from "./auth.js";
 import { getSupabase } from "./supabase-client.js";
 import {
+  getCurrentGpsPosition,
+  startVolunteerLocationWatcher,
+  isValidCoordinates,
+} from "./location.js";
+import {
   escapeHtml,
   formatCategory,
   formatStatus,
@@ -18,6 +23,81 @@ import {
 } from "./utils.js";
 
 let _channel = null;
+let citizenLocationWatcher = null;
+let liveLocationIncidentId = null;
+
+async function setCitizenLiveLocation(enabled) {
+  const sb = getSupabase();
+  const status = document.getElementById("citizen-live-location-status");
+  const toggle = document.getElementById("toggle-citizen-live-location");
+  if (!sb) return;
+
+  if (!enabled) {
+    citizenLocationWatcher?.();
+    citizenLocationWatcher = null;
+    if (liveLocationIncidentId) {
+      await sb.rpc("set_citizen_live_location", {
+        p_incident_id: liveLocationIncidentId,
+        p_latitude: 0,
+        p_longitude: 0,
+        p_accuracy_meters: null,
+        p_enabled: false,
+      });
+    }
+    if (status) status.textContent = "Location sharing is OFF.";
+    return;
+  }
+
+  const { data: incidents } = await sb
+    .from("incidents")
+    .select("id")
+    .eq("reporter_id", (await sb.auth.getUser()).data.user?.id)
+    .in("status", ["reported", "verified", "assigned", "responding", "arrived"])
+    .order("created_at", { ascending: false })
+    .limit(1);
+  liveLocationIncidentId = incidents?.[0]?.id || null;
+  if (!liveLocationIncidentId) {
+    if (toggle) toggle.checked = false;
+    if (status) status.textContent = "Submit or have an active SOS/report before sharing live location.";
+    showToast("Active incident required", "Share location after you submit an SOS or report.", "warn");
+    return;
+  }
+
+  try {
+    if (status) status.textContent = "Requesting GPS permission…";
+    const position = await getCurrentGpsPosition({ timeout: 15000 });
+    await sb.rpc("set_citizen_live_location", {
+      p_incident_id: liveLocationIncidentId,
+      p_latitude: position.latitude,
+      p_longitude: position.longitude,
+      p_accuracy_meters: position.accuracy_meters,
+      p_enabled: true,
+    });
+    if (status) status.textContent = `Sharing active (${position.latitude.toFixed(4)}, ${position.longitude.toFixed(4)}).`;
+
+    citizenLocationWatcher?.();
+    citizenLocationWatcher = startVolunteerLocationWatcher(
+      async (nextPosition) => {
+        await sb.rpc("set_citizen_live_location", {
+          p_incident_id: liveLocationIncidentId,
+          p_latitude: nextPosition.latitude,
+          p_longitude: nextPosition.longitude,
+          p_accuracy_meters: nextPosition.accuracy_meters,
+          p_enabled: true,
+        });
+        if (status) status.textContent = `Sharing active • updated ${new Date().toLocaleTimeString()}`;
+      },
+      () => {
+        if (status) status.textContent = "Location sharing paused — GPS signal or permission lost.";
+      },
+      15000
+    );
+  } catch (err) {
+    if (toggle) toggle.checked = false;
+    if (status) status.textContent = "Location sharing is OFF.";
+    showToast("Location sharing unavailable", err.message, "warn");
+  }
+}
 
 async function loadCitizenData(userId) {
   const sb = getSupabase();
@@ -150,7 +230,14 @@ document.addEventListener("DOMContentLoaded", async () => {
   if (!acct || !acct.configured) return;
 
   document.getElementById("cit-greeting").textContent = acct.profile.full_name || "Citizen";
-  document.getElementById("btn-cit-signout")?.addEventListener("click", () => signOutAndRedirect("index.html"));
+  document.getElementById("btn-cit-signout")?.addEventListener("click", () => {
+    citizenLocationWatcher?.();
+    citizenLocationWatcher = null;
+    signOutAndRedirect("index.html");
+  });
+  document.getElementById("toggle-citizen-live-location")?.addEventListener("change", (event) => {
+    setCitizenLiveLocation(event.target.checked);
+  });
   document.getElementById("btn-cit-mark-read")?.addEventListener("click", async () => {
     const sb = getSupabase();
     await sb
