@@ -49,8 +49,31 @@ export async function initAdminChat({ incidents = [] } = {}) {
       p_incident_id: incidentId,
     });
     if (error) {
-      messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(error.message)}</div>`;
-      if (status) status.textContent = "Chat sync error";
+      let query = sb
+        .from("volunteer_chat_messages")
+        .select("id, incident_id, sender_id, body, created_at")
+        .order("created_at", { ascending: true })
+        .limit(500);
+      query = incidentId ? query.eq("incident_id", incidentId) : query.is("incident_id", null);
+      const fallback = await query;
+      if (fallback.error) {
+        messageList.innerHTML = `<div class="alert alert-danger">${escapeHtml(fallback.error.message)}</div>`;
+        if (status) status.textContent = "Chat sync error";
+        return;
+      }
+      const messages = fallback.data || [];
+      const senderIds = [...new Set(messages.map((message) => message.sender_id).filter(Boolean))];
+      const { data: profiles } = await sb
+        .from("profiles")
+        .select("id, full_name, role")
+        .in("id", senderIds);
+      const profileById = new Map((profiles || []).map((profile) => [profile.id, profile]));
+      if (status) status.textContent = "Live • 3s database sync";
+      renderMessages(messages.map((message) => ({
+        ...message,
+        sender_name: profileById.get(message.sender_id)?.full_name || "Volunteer",
+        sender_role: profileById.get(message.sender_id)?.role || "volunteer",
+      })));
       return;
     }
     if (status) status.textContent = "Live • 3s database sync";
@@ -124,13 +147,27 @@ export async function initAdminChat({ incidents = [] } = {}) {
       showToast("Select an incident", "Choose an incident chat room first.", "warn");
       return;
     }
-    const { data: sent, error } = await sb.rpc("admin_send_chat_message", {
+    let { data: sent, error } = await sb.rpc("admin_send_chat_message", {
       p_incident_id: incidentId,
       p_body: body,
     });
     if (error) {
-      showToast("Chat message failed", error.message, "error");
-      return;
+      const fallback = await sb
+        .from("volunteer_chat_messages")
+        .insert({ incident_id: incidentId, sender_id: acctUserId, body })
+        .select("id, incident_id, sender_id, body, created_at")
+        .single();
+      if (fallback.error) {
+        showToast("Chat message failed", fallback.error.message, "error");
+        return;
+      }
+      sent = {
+        message: {
+          ...fallback.data,
+          sender_name: profileName,
+          sender_role: "admin",
+        },
+      };
     }
     input.value = "";
     const local = sent?.message;

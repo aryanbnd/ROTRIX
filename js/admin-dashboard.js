@@ -26,12 +26,49 @@ async function loadAdminDashboard() {
   if (!sb) return;
 
   const { data, error } = await sb.rpc("admin_dashboard_snapshot");
-  if (error) {
-    showToast("Admin data load failed", error.message, "error", 8000);
-    return;
+  let snapshot = error ? null : (Array.isArray(data) ? data[0] : data);
+
+  if (error || !snapshot) {
+    const [volResult, profileResult, incidentResult, logResult] = await Promise.all([
+      sb
+        .from("volunteer_profiles")
+        .select("user_id, skills, experience_summary, availability, service_area, verification_status, verified, created_at")
+        .order("created_at", { ascending: false }),
+      sb
+        .from("profiles")
+        .select("id, full_name, email, phone"),
+      sb
+        .from("incidents")
+        .select("id, tracking_code, title, description, category, severity, latitude, longitude, address, public_area, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(80),
+      sb
+        .from("audit_logs")
+        .select("id, action, target_type, details, created_at")
+        .order("created_at", { ascending: false })
+        .limit(40),
+    ]);
+    const profileById = new Map((profileResult.data || []).map((profile) => [profile.id, profile]));
+    snapshot = {
+      volunteers: (volResult.data || []).map((volunteer) => ({
+        ...volunteer,
+        id: volunteer.user_id,
+        user_id: volunteer.user_id,
+        full_name: profileById.get(volunteer.user_id)?.full_name || "Applicant",
+        email: profileById.get(volunteer.user_id)?.email || "",
+        phone: profileById.get(volunteer.user_id)?.phone || null,
+      })),
+      incidents: (incidentResult.data || []).map((incident) => ({
+        ...incident,
+        tracking_id: incident.tracking_code,
+        is_sos: incident.severity === "critical",
+        approximate_location: incident.address || incident.public_area || "Pokhara Valley",
+      })),
+      logs: logResult.data || [],
+    };
   }
 
-  const volunteers = (data?.volunteers ?? []).map((v) => ({
+  const volunteers = (snapshot.volunteers ?? []).map((v) => ({
     id: v.user_id,
     profiles: {
       full_name: v.full_name,
@@ -50,13 +87,13 @@ async function loadAdminDashboard() {
     service_area_label: v.service_area || "Pokhara",
     response_radius_km: 15,
   }));
-  const incidents = (data?.incidents ?? []).map((i) => ({
+  const incidents = (snapshot.incidents ?? []).map((i) => ({
     ...i,
     tracking_id: i.tracking_code || i.tracking_id,
     is_sos: i.is_sos || i.severity === "critical",
     approximate_location: i.address || i.public_area || "Pokhara Valley",
   }));
-  const logs = (data?.logs ?? []).map((l) => ({
+  const logs = (snapshot.logs ?? []).map((l) => ({
     ...l,
     actor_role: "admin",
     entity_type: l.target_type,
