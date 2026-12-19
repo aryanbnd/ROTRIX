@@ -308,25 +308,46 @@ async function loadData() {
     sb
       .from("incidents")
       .select(
-        "id, tracking_id, category, severity, status, is_sos, sos_priority, title, description, latitude, longitude, gps_accuracy_meters, approximate_location, people_affected, created_at"
+        "id, tracking_code, category, severity, status, title, description, latitude, longitude, address, public_area, created_at"
       )
-      .in("status", ["submitted", "verified"])
-      .eq("is_private", false)
-      .is("assigned_volunteer_id", null)
+      .in("status", ["reported", "triaged", "verified"])
       .order("created_at", { ascending: false })
       .limit(100),
     sb
       .from("assignments")
       .select(
-        "id, incident_id, response_status, notes, accepted_at, responded_at, arrived_at, completed_at, incidents(id, tracking_id, category, severity, status, is_sos, latitude, longitude, approximate_location, address_details, contact_phone)"
+        "id, incident_id, status, notes, accepted_at, completed_at, incidents(id, tracking_code, category, severity, status, latitude, longitude, address, public_area)"
       )
       .eq("volunteer_id", state.acct.user.id)
-      .neq("response_status", "cancelled")
+      .neq("status", "cancelled")
       .order("accepted_at", { ascending: false }),
   ]);
 
-  if (!incRes.error) state.incidents = incRes.data ?? [];
-  if (!assignRes.error) state.assignments = assignRes.data ?? [];
+  if (!incRes.error) {
+    state.incidents = (incRes.data ?? []).map((inc) => ({
+      ...inc,
+      tracking_id: inc.tracking_code,
+      is_sos: inc.severity === "critical",
+      approximate_location: inc.address || inc.public_area || "Pokhara Valley",
+      description: inc.description || inc.title,
+    }));
+  }
+  if (!assignRes.error) {
+    state.assignments = (assignRes.data ?? []).map((assignment) => {
+      const inc = assignment.incidents;
+      return {
+        ...assignment,
+        response_status: assignment.status === "available" ? "accepted" : assignment.status,
+        accepted_at: assignment.accepted_at,
+        incidents: inc ? {
+          ...inc,
+          tracking_id: inc.tracking_code,
+          is_sos: inc.severity === "critical",
+          approximate_location: inc.address || inc.public_area || "Pokhara Valley",
+        } : {},
+      };
+    });
+  }
 
   renderStats();
   renderAvailableIncidents();
@@ -336,8 +357,12 @@ async function loadData() {
 async function acceptAssignment(incidentId, btn, onDone) {
   setButtonLoading(btn, true, "Accepting…");
   try {
-    const res = await callEdgeFunction("accept-incident-assignment", { incident_id: incidentId });
-    const a = res.assignment;
+    const sb = getSupabase();
+    const { data: rpcData, error } = await sb.rpc("accept_incident_assignment", {
+      p_incident_id: incidentId,
+    });
+    if (error) throw error;
+    const a = rpcData.assignment;
     const dirUrl =
       isValidCoordinates(Number(a.latitude), Number(a.longitude))
         ? buildGoogleMapsDirectionsUrl(a.latitude, a.longitude, state.travelMode)
@@ -374,10 +399,17 @@ function showAssignmentAcceptedModal(assignment, dirUrl) {
 async function updateAssignmentStatus(assignmentId, nextStatus, btn) {
   setButtonLoading(btn, true, "Updating…");
   try {
-    await callEdgeFunction("update-response-status", {
-      assignment_id: assignmentId,
-      response_status: nextStatus,
-    });
+    const sb = getSupabase();
+    const update = {
+      status: nextStatus,
+      ...(nextStatus === "completed" ? { completed_at: new Date().toISOString() } : {}),
+    };
+    const { error } = await sb
+      .from("assignments")
+      .update(update)
+      .eq("id", assignmentId)
+      .eq("volunteer_id", state.acct.user.id);
+    if (error) throw error;
     showToast("Response status updated", `Assignment marked as "${formatStatus(nextStatus)}".`, "success");
     await loadData();
   } catch (err) {
@@ -392,7 +424,7 @@ async function updateAvailability(newStatus) {
   if (!sb) return;
   const { error } = await sb
     .from("volunteer_profiles")
-    .update({ availability_status: newStatus })
+    .update({ availability: newStatus === "available" })
     .eq("user_id", state.acct.user.id);
   if (error) {
     showToast("Failed to update availability", error.message, "error");

@@ -42,9 +42,7 @@ export class VolunteerNotificationCenter {
     if (!sb) return;
     const { data, error } = await sb
       .from("notifications")
-      .select(
-        "id, incident_id, assignment_id, type, title, body, priority, metadata, is_read, read_at, created_at"
-      )
+      .select("id, incident_id, type, title, message, is_read, created_at")
       .eq("user_id", this.userId)
       .order("created_at", { ascending: false })
       .limit(30);
@@ -54,7 +52,12 @@ export class VolunteerNotificationCenter {
       return;
     }
 
-    this.notifications = data ?? [];
+    this.notifications = (data ?? []).map((n) => ({
+      ...n,
+      body: n.message,
+      priority: n.type === "critical" ? "critical" : n.type === "warning" ? "high" : "normal",
+      metadata: {},
+    }));
     this.notifications.forEach((n) => this.seenIds.add(n.id));
     this.render();
   }
@@ -103,12 +106,17 @@ export class VolunteerNotificationCenter {
   handleIncomingNotification(notif) {
     if (!notif || !notif.id || this.seenIds.has(notif.id)) return;
     this.seenIds.add(notif.id);
-    this.notifications.unshift(notif);
+    this.notifications.unshift({
+      ...notif,
+      body: notif.message || notif.body,
+      priority: notif.type === "critical" ? "critical" : notif.type === "warning" ? "high" : "normal",
+      metadata: notif.metadata || {},
+    });
     this.notifications = this.notifications.slice(0, 40);
     this.render();
 
-    const isSos = notif.type === "sos_alert" || notif.metadata?.is_sos;
-    const isEmergency = isSos || notif.type === "emergency_alert";
+    const isSos = notif.type === "sos_alert" || notif.type === "critical" || notif.metadata?.is_sos;
+    const isEmergency = isSos || notif.type === "emergency_alert" || notif.type === "warning";
 
     showToast(
       notif.title || "New Alert",
@@ -157,17 +165,15 @@ export class VolunteerNotificationCenter {
   async markAsRead(notificationId) {
     const sb = getSupabase();
     if (!sb) return;
-    const nowIso = new Date().toISOString();
     const { error } = await sb
       .from("notifications")
-      .update({ is_read: true, read_at: nowIso })
+      .update({ is_read: true })
       .eq("id", notificationId)
       .eq("user_id", this.userId);
     if (!error) {
       const target = this.notifications.find((n) => n.id === notificationId);
       if (target) {
         target.is_read = true;
-        target.read_at = nowIso;
       }
       this.render();
     }
@@ -176,15 +182,13 @@ export class VolunteerNotificationCenter {
   async markAllRead() {
     const sb = getSupabase();
     if (!sb) return;
-    const nowIso = new Date().toISOString();
     await sb
       .from("notifications")
-      .update({ is_read: true, read_at: nowIso })
+      .update({ is_read: true })
       .eq("user_id", this.userId)
       .eq("is_read", false);
     this.notifications.forEach((n) => {
       n.is_read = true;
-      n.read_at = nowIso;
     });
     this.render();
   }
@@ -247,7 +251,7 @@ export class VolunteerNotificationCenter {
     listEl.innerHTML = this.notifications
       .map((n) => {
         const trackingId = n.metadata?.tracking_id || "";
-        const isAlert = n.type === "emergency_alert" || n.type === "sos_alert";
+        const isAlert = ["emergency_alert", "sos_alert", "critical", "warning"].includes(n.type);
         return `
           <div class="notif-item ${n.is_read ? "" : "unread"}" data-notif-id="${escapeHtml(n.id)}">
             <div class="flex-between">
