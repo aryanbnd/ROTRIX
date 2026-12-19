@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../css/design-system.css">
   <link rel="stylesheet" href="../css/pages.css">
   <link rel="stylesheet" href="../css/volunteer.css">
+  <link rel="stylesheet" href="../css/sos.css">
 </head>
 <body>
   <header class="site-header">
@@ -24,6 +25,7 @@
         <a class="nav-link" href="#preferences-section">Preferences</a>
       </nav>
       <div class="nav-actions">
+        <a href="./sos.html?role=volunteer" class="btn btn-sos btn-sm" aria-label="Send emergency SOS for help">Volunteer SOS</a>
         <a href="#notifications-section" class="btn btn-ghost btn-sm notif-bell-btn" aria-label="Jump to emergency alerts">
           Alerts
           <span class="notif-badge hidden" id="notif-unread-badge">0</span>
@@ -46,6 +48,7 @@
         <h1>Responder Console — <span id="vol-greeting">Volunteer</span></h1>
       </div>
       <div class="flex-wrap">
+        <a href="./sos.html?role=volunteer" class="sos-trigger-btn" style="min-height:52px;padding:0.75rem 1.25rem;font-size:1rem">Volunteer Emergency SOS</a>
         <span class="text-sm text-muted">Navigation mode:</span>
         <div class="travel-mode-group" role="group" aria-label="Google Maps travel mode">
           <button type="button" class="travel-mode-btn active" data-travel-mode="driving">Driving</button>

@@ -263,7 +263,12 @@ async function submitSos() {
   setButtonLoading(sendBtn, true, "Sending SOS…");
 
   try {
-    const note = document.getElementById("sos-note-input")?.value?.trim() || null;
+    const noteInput = document.getElementById("sos-note-input")?.value?.trim() || null;
+    const isVolunteerSos =
+      new URLSearchParams(window.location.search).get("role") === "volunteer";
+    const note = isVolunteerSos
+      ? `Volunteer emergency SOS${noteInput ? ` — ${noteInput}` : ""}`
+      : noteInput;
     const approxLocation =
       document.getElementById("sos-landmark-input")?.value?.trim() ||
       state.location.address ||
@@ -317,6 +322,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const acct = await requireAuthenticatedUser("login.html");
   if (!acct) return;
+
+  const isVolunteerSos =
+    new URLSearchParams(window.location.search).get("role") === "volunteer" ||
+    acct.profile?.role === "volunteer";
+  if (isVolunteerSos) {
+    const dashboardLinks = [
+      document.getElementById("sos-dashboard-link"),
+      document.getElementById("sos-success-dashboard-link"),
+      document.getElementById("sos-mobile-dashboard-link"),
+    ];
+    dashboardLinks.forEach((link) => {
+      if (link) link.href = "./volunteer.html";
+    });
+  }
 
   setProgress(0);
   renderLocationReadout();
