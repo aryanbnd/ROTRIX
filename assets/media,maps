@@ -1,0 +1,9 @@
+media/emergency-contacts.json
+media/emergency-contacts.md:
+Nepal Police: 100
+Ambulance: 102
+Fire Brigade: 101
+Traffic Police: 103
+Tourist Police: 1144
+
+js/google-maps.js:https://www.google.com/maps
