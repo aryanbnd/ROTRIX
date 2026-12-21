@@ -1,7 +1,8 @@
 /**
  * RESCUE MAP — Central Configuration
- * Override values without committing secrets by creating js/config.local.js
- * (gitignored) that sets window.RESCUE_MAP_CONFIG = { ... }.
+ * Override values locally by creating js/config.local.js (gitignored) that sets
+ * window.RESCUE_MAP_CONFIG = { ... }. This static app cannot hide browser-visible
+ * configuration from GitHub Pages; only put the public Supabase publishable key here.
  *
  * SECURITY:
  *  - Only use the public Supabase publishable/anon key here.
@@ -18,11 +19,11 @@ export const CONFIG = Object.freeze({
   REGION_LABEL: "Pokhara, Nepal",
   PUBLIC_APP_URL: overrides.PUBLIC_APP_URL ?? "https://aryanbnd.github.io/ROTRIX/",
 
-  // Replace with your Supabase project URL and publishable/anon key:
-  SUPABASE_URL: overrides.SUPABASE_URL ?? "https://jijeeltncrujrinrtqdz.supabase.co",
+  // Set these through js/config.local.js. Never commit a live value.
+  SUPABASE_URL: overrides.SUPABASE_URL ?? "https://YOUR_SUPABASE_PROJECT.supabase.co",
   SUPABASE_ANON_KEY:
     overrides.SUPABASE_ANON_KEY ??
-    "sb_publishable_LkDYDyOqU5PpIXJt6OMVPw_1XeHM8wO",
+    "YOUR_SUPABASE_ANON_KEY",
 
   // Optional browser-restricted Google Maps JavaScript API key:
   // If unset, external Google Maps Directions URLs STILL work seamlessly!

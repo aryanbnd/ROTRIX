@@ -1,5 +1,6 @@
 # Local secrets & overrides (never commit!)
 js/config.local.js
+src/js/config.local.js
 .env
 .env.*
 supabase/.temp/
